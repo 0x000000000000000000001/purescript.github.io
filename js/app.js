@@ -15,7 +15,7 @@
       color: '#f7df1e',
       gemColor: '#f5c542',
       rgb: '247, 223, 30',
-      badge: 'Official backend',
+      badge: 'Official · Production-ready',
       badgeKind: 'official',
       filename: 'Main.mjs',
       note: 'Readable ES modules with zero runtime overhead and effortless npm FFI.',
@@ -35,8 +35,8 @@
       color: '#29d3f2',
       gemColor: '#00c4e8',
       rgb: '41, 211, 242',
-      badge: 'Community backend',
-      badgeKind: 'community',
+      badge: 'Community · Experimental',
+      badgeKind: 'experimental',
       filename: 'main.go',
       note: 'Compile to fast native binaries with static types and Go ecosystem interop.',
       code: `<span class="tk-c">// Generated native Go package</span>
@@ -59,8 +59,8 @@
       color: '#f44b74',
       gemColor: '#f03e6b',
       rgb: '244, 75, 116',
-      badge: 'Community · purerl',
-      badgeKind: 'community',
+      badge: 'Community · Production-proven (purerl)',
+      badgeKind: 'mature',
       filename: 'main@ps.erl',
       note: 'Run strongly-typed PureScript directly on the BEAM VM with full OTP supervision.',
       code: `<span class="tk-c">%% Generated BEAM module via purerl</span>
@@ -80,8 +80,8 @@
       color: '#ff7a3d',
       gemColor: '#ff6b2c',
       rgb: '255, 122, 61',
-      badge: 'Community backend',
-      badgeKind: 'community',
+      badge: 'Community · Experimental',
+      badgeKind: 'experimental',
       filename: 'main.rs',
       note: 'Compile pure functional modules to zero-cost native Rust binaries with Cargo interop.',
       code: `<span class="tk-c">// Generated native Rust module</span>
@@ -102,8 +102,8 @@
       color: '#7daeff',
       gemColor: '#669df6',
       rgb: '125, 174, 255',
-      badge: 'Community · purescript-native',
-      badgeKind: 'community',
+      badge: 'Community · Experimental (purescript-native)',
+      badgeKind: 'experimental',
       filename: 'Main.cpp',
       note: 'Compile PureScript via CoreFn to native C++17 binaries with zero VM required.',
       code: `<span class="tk-c">// Generated native C++ via purescript-native</span>
@@ -122,8 +122,8 @@
       color: '#4ea8ff',
       gemColor: '#3b9eff',
       rgb: '78, 168, 255',
-      badge: 'Community · purescript-python',
-      badgeKind: 'community',
+      badge: 'Community · Experimental (purescript-python)',
+      badgeKind: 'experimental',
       filename: 'main.py',
       note: 'Combine algebraic types with Python data science, scripting, and PyPI libraries.',
       code: `<span class="tk-c"># Generated Python module</span>
@@ -140,8 +140,8 @@
       color: '#9c8cff',
       gemColor: '#8878ff',
       rgb: '156, 140, 255',
-      badge: 'Community · purescript-lua',
-      badgeKind: 'community',
+      badge: 'Community · Experimental (purescript-lua)',
+      badgeKind: 'experimental',
       filename: 'main.lua',
       note: 'Target embedded runtimes, games, Neovim plugins, and OpenResty with clean Lua.',
       code: `<span class="tk-c">-- Generated Lua module</span>
@@ -255,9 +255,7 @@
     if (codeFilenameEl) codeFilenameEl.textContent = target.filename;
     if (codeBadgeEl) {
       codeBadgeEl.textContent = target.badge;
-      codeBadgeEl.className =
-        'target-badge ' +
-        (target.badgeKind === 'official' ? 'is-official' : 'is-community');
+      codeBadgeEl.className = 'target-badge is-' + target.badgeKind;
     }
     if (codeOutputEl) {
       codeOutputEl.classList.add('is-swapping');
@@ -373,7 +371,7 @@
     if (codeFilenameEl) codeFilenameEl.textContent = initial.filename;
     if (codeBadgeEl) {
       codeBadgeEl.textContent = initial.badge;
-      codeBadgeEl.className = 'target-badge is-official';
+      codeBadgeEl.className = 'target-badge is-' + initial.badgeKind;
     }
     if (codeNoteEl) codeNoteEl.textContent = initial.note;
 

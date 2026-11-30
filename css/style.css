@@ -639,10 +639,16 @@ a:hover {
   border: 1px solid rgba(247, 223, 30, 0.35);
 }
 
-.target-badge.is-community {
-  background: rgba(var(--accent-rgb), 0.13);
+.target-badge.is-mature {
+  background: rgba(var(--accent-rgb), 0.14);
   color: var(--accent);
-  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  border: 1px solid rgba(var(--accent-rgb), 0.42);
+}
+
+.target-badge.is-experimental {
+  background: rgba(148, 163, 184, 0.1);
+  color: #cbd5e1;
+  border: 1px dashed rgba(148, 163, 184, 0.42);
 }
 
 .code-window pre {
