@@ -1,236 +1,383 @@
 <!DOCTYPE html>
-
-<html>
+<html lang="en">
 
 <head>
-  <title>PureScript</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PureScript — Pure Functional Programming, Any Target</title>
+  <meta name="description" content="A strongly-typed functional programming language inspired by Haskell that compiles to readable JavaScript and community backends including Erlang, Go, Rust, Python, C++, and Lua.">
 
-  <link rel="stylesheet" href="//fonts.googleapis.com/css?family=Roboto:400,300,700" />
-  <link href="//maxcdn.bootstrapcdn.com/bootstrap/3.3.4/css/bootstrap.min.css" rel="stylesheet" type="text/css">
-  <link rel="stylesheet" href="//maxcdn.bootstrapcdn.com/font-awesome/4.3.0/css/font-awesome.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 
   <link rel="icon" type="image/png" href="img/favicon_clear-16.png" sizes="16x16">
   <link rel="icon" type="image/png" href="img/favicon_clear-32.png" sizes="32x32">
   <link rel="icon" type="image/png" href="img/favicon_clear-256.png" sizes="256x256">
 
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <style>
-    body {
-      background-color: white;
-      font-family: 'Roboto';
-      color: rgb(77, 77, 77);
-      margin: 0;
-      font-size: 16px;
-      line-height: 24px;
-    }
-
-    body > * {
-      padding: 10px;
-    }
-
-    h1, h2, h3 {
-      font-family: 'Roboto';
-    }
-
-    h2 {
-      font-weight: 300;
-      font-size: 26px;
-      margin-bottom: 20px;
-    }
-
-    h3 {
-      text-transform: uppercase;
-      letter-spacing: 2px;
-      font-size: 15px;
-      font-weight: bold;
-      margin-bottom: 20px;
-    }
-
-    a, a:visited, a:active {
-      color: #c4953a;
-    }
-
-      a.button {
-        text-transform: uppercase;
-        padding: 10px 20px;
-        border: 1px solid;
-        color: #1d222d;
-        margin-bottom: 10px;
-        font-size: 1.2em;
-        font-weight: 300;
-        width: 100%;
-        display: block;
-      }
-
-        a.button:hover {
-          text-decoration: none;
-          background-color: rgba(0,0,0,0.1);
-        }
-
-    pre {
-      background-color: white;
-      line-height: inherit;
-      color: black;
-      border: none;
-      border-radius: 0;
-    }
-
-      pre span.k {
-        color: black;
-        font-weight: bold;
-      }
-
-      pre span.s {
-        color: #c4953a;
-        font-weight: bold;
-      }
-
-      pre span.n {
-        color: #445588;
-        font-weight: bold;
-      }
-
-    p code {
-      color: black;
-      background-color: #f6f2eb;
-    }
-
-    header {
-      background-color: #1d222d;
-      padding: 15px 0;
-      color: white;
-    }
-
-    header img {
-      width: 350px;
-    }
-
-    .container {
-      padding: 25px 0;
-    }
-
-    section.dark {
-      background-color: #f5f5f5;
-    }
-
-    footer a, footer a:visited, footer a:active {
-      font-size: 2em;
-      color: #1d222d;
-    }
-
-    footer a:hover {
-      color: #c4953a;
-    }
-  </style>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 
 <body>
-  <header>
-    <div class="container text-center">
-      <img src="img/logo.svg" alt="PureScript">
+  <!-- Sticky Frosted Navigation -->
+  <nav class="site-nav" aria-label="Main navigation">
+    <div class="container nav-inner">
+      <a href="#" class="nav-brand" aria-label="PureScript Home">
+        <svg viewBox="6 6 85 52" aria-hidden="true">
+          <polygon points="65.619,50.241 59.156,44.206 30.775,44.206 37.238,50.241" />
+          <polygon points="37.238,29.085 30.775,35.12 59.156,35.12 65.619,29.085" />
+          <polygon points="65.617,19.997 59.156,13.96 30.777,13.96 37.238,19.997" />
+          <path d="M27.789,25.97l-4.27-4.271L7.689,37.53c-0.568,0.567-0.882,1.328-0.88,2.134c0,0.808,0.312,1.565,0.88,2.133l15.83,15.83l4.27-4.267L14.094,39.663L27.789,25.97z" />
+          <path d="M88.705,22.407L72.881,6.575l-4.268,4.269L82.301,24.54L68.613,38.235l4.268,4.269l15.824-15.827c0.57-0.572,0.885-1.331,0.885-2.139C89.588,23.731,89.275,22.976,88.705,22.407" />
+        </svg>
+        <span>PureScript</span>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="#targets">Targets</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#install">Install</a></li>
+        <li><a href="#learn">Learn</a></li>
+        <li><a href="https://pursuit.purescript.org">Pursuit</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a href="https://github.com/purescript/purescript" class="nav-icon-link" aria-label="PureScript on GitHub">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+          </svg>
+        </a>
+        <a href="https://try.purescript.org" class="nav-cta">Try PureScript</a>
+      </div>
     </div>
-    <h2 class="text-center">A strongly-typed functional programming language that compiles to JavaScript</h2>
+  </nav>
+
+  <!-- Hero: Pulsing Faceted Gemstone Wall & Luminous PureScript Crystal -->
+  <header class="hero">
+    <canvas id="gem-canvas" aria-hidden="true"></canvas>
+
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <div class="hero-eyebrow">
+          <span class="eyebrow-gem" aria-hidden="true"></span>
+          <span>Strongly-Typed Functional Programming</span>
+        </div>
+
+        <h1 class="manifesto">
+          <span class="manifesto-line">Think in Haskell.</span>
+          <span class="manifesto-line">
+            Plug into
+            <span id="ecosystem-roller" class="roller" aria-live="polite">
+              <span class="roller-item is-active">npm.</span>
+            </span>
+          </span>
+          <span class="manifesto-line">
+            Compile to
+            <span id="language-roller" class="roller" aria-live="polite">
+              <span class="roller-item is-active">JavaScript.</span>
+            </span>
+          </span>
+          <span class="manifesto-line is-secondary">Switch your compilation target easily.</span>
+          <span class="manifesto-line is-punchline">Meet <span class="punchline-brand">PureScript.</span></span>
+        </h1>
+
+        <div id="hero-target-pills" class="target-pills" aria-label="Compilation targets"></div>
+
+        <div class="hero-actions">
+          <a href="https://try.purescript.org" class="btn btn-primary">
+            <span>Try PureScript</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+          </a>
+          <a href="https://github.com/purescript/documentation/blob/master/guides/Getting-Started.md" class="btn btn-secondary">
+            Quick Start Guide
+          </a>
+          <a href="#install" class="btn btn-ghost">Install locally &darr;</a>
+        </div>
+      </div>
+    </div>
+
+    <a href="#targets" class="scroll-cue" aria-label="Scroll to examples">
+      <span>Explore</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </a>
   </header>
-  <section class="dark">
-    <div class="container">
-      <div class="row">
-        <div class="col-md-6">
-          <h3>Benefits</h3>
 
-          <ul>
-            <li>Compile to readable JavaScript and reuse existing JavaScript code easily</li>
-            <li>An extensive collection of libraries for development of web applications, web servers, apps and more</li>
-            <li>Excellent tooling and editor support with instant rebuilds</li>
-            <li>An active community with many learning resources</li>
-            <li>Build real-world applications using functional techniques and expressive types, such as:
-              <ul>
-                <li>Algebraic data types and pattern matching</li>
-                <li>Row polymorphism and extensible records</li>
-                <li>Higher kinded types</li>
-                <li>Type classes with functional dependencies</li>
-                <li>Higher-rank polymorphism</li>
-              </ul>
-            </li>
-          </ul>
-        </div>
-        <div class="col-md-6">
-          <h3>Hello, PureScript!</h3>
-
-          <pre><span class="k">import</span> <span class="n">Prelude</span>
-<span class="k">import</span> <span class="n">Effect.Console</span> (<span class="n">log</span>)
-
-<span class="n">greet</span> :: <span class="n">String</span> -&gt; <span class="n">String</span></span>
-<span class="n">greet</span> name = <span class="s">"Hello, "</span> &lt;&gt; name &lt;&gt; <span class="s">"!"</span>
-
-<span class="n">main</span> = log (greet <span class="s">"World"</span>)</pre>
-        </div>
-      </div>
-    </div>
-    <div class="container">
-      <div class="row">
-        <div class="col-md-3"></div>
-        <div class="col-md-3 text-center">
-          <a href="https://github.com/purescript/documentation/blob/master/guides/Getting-Started.md" class="button">Quick Start Guide</a>
-        </div>
-        <div class="col-md-3 text-center">
-          <a href="http://try.purescript.org" class="button">Try PureScript</a>
-        </div>
-          <div class="col-md-3"></div>
-      </div>
-    </div>
-  </section>
-  <section>
-    <div class="container">
-      <div class="row">
-        <div class="col-md-6">
-          <h2>Get the compiler</h2>
-
-          <h3>Binaries</h3>
-          <p>Precompiled binaries are available for OSX, Linux, and Windows from the <a href="https://github.com/purescript/purescript/releases">latest release page</a> on GitHub.</p>
-
-          <h3>npm</h3>
-          <p><code>npm install -g purescript</code></p>
-          <p><small>(Installation via <code>npm</code> requires Node version 8 or later)</small></p>
-
-          <h3>Tools</h3>
-          <p>The recommended build tool for PureScript is <a href="https://github.com/purescript/spago/blob/master/README.md" title="Spago: PureScript's package manager and build tool">Spago</a>, which can be installed using <code>npm</code>:</p>
-          <p><code>npm install -g spago</code></p>
-          <p>You might like to install some of these
-            <a href="https://github.com/purescript/documentation/blob/master/ecosystem/Editor-and-tool-support.md">additional tools and editor plugins</a>.</p>
-          <p>NPM is recommended for managing JavaScript dependencies in your project.</p>
+  <main>
+    <!-- Section 1: Multi-Target Showcase -->
+    <section id="targets" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">One Pure Codebase &middot; Many Runtimes</div>
+          <h2 class="section-title">Write expressive types once. Emit clean code for your target.</h2>
+          <p class="section-lead">
+            PureScript ships with an official, readable JavaScript backend and an open CoreFn intermediate representation powering community backends across the BEAM, native binaries, and scripting runtimes.
+          </p>
         </div>
 
-        <div class="col-md-6">
-          <h2>Learn more</h2>
+        <div id="code-target-tabs" class="code-tabs" role="tablist" aria-label="Choose target language"></div>
 
-          <h3>Libraries</h3>
-          <p>The <a href="https://pursuit.purescript.org">Pursuit package database</a> hosts searchable documentation for PureScript packages.</p>
+        <div class="code-split">
+          <div class="code-window">
+            <div class="code-window-bar">
+              <span class="code-filename">Main.purs</span>
+              <span>PureScript source</span>
+            </div>
+            <pre><code><span class="tk-k">module</span> <span class="tk-t">Main</span> <span class="tk-k">where</span>
 
-          <h3>Documentation</h3>
-          <p>The free <a href="https://book.purescript.org">PureScript By Example</a> book contains several practical projects for PureScript beginners.</p>
-          <p>Visit the <a href="https://github.com/purescript/documentation">documentation repository</a> on GitHub, the central place where you can find articles,
-            in-depth learning resources for beginners, and more.</p>
+<span class="tk-k">import</span> <span class="tk-t">Prelude</span>
+<span class="tk-k">import</span> <span class="tk-t">Effect</span> (<span class="tk-t">Effect</span>)
+<span class="tk-k">import</span> <span class="tk-t">Effect.Console</span> (<span class="tk-f">log</span>)
 
-          <h3>Community</h3>
-          <p>There are several places in which people gather to discuss PureScript:</p>
-          <ul style="padding-left: 15px">
-            <li><strong>Discourse</strong> - The <a href="https://discourse.purescript.org">PureScript Discourse</a> instance.</li>
-            <li><strong>Discord</strong> - The <a href="https://purescript.org/chat">PureScript Discord</a> server.</li>
-          </ul>
+<span class="tk-c">-- Row-polymorphic function: accepts any record with `name`</span>
+<span class="tk-f">greet</span> :: <span class="tk-k">forall</span> r. { name :: <span class="tk-t">String</span> | r } -&gt; <span class="tk-t">String</span>
+<span class="tk-f">greet</span> user = <span class="tk-s">"Hello, "</span> &lt;&gt; user.name &lt;&gt; <span class="tk-s">"!"</span>
+
+<span class="tk-f">main</span> :: <span class="tk-t">Effect</span> <span class="tk-t">Unit</span>
+<span class="tk-f">main</span> = log (greet { name: <span class="tk-s">"PureScript"</span> })</code></pre>
+            <div class="code-window-foot">
+              Strict by default, type-inferred, and zero null/undefined runtime surprises.
+            </div>
+          </div>
+
+          <div class="code-window is-target">
+            <div class="code-window-bar">
+              <span id="target-filename" class="code-filename">Main.mjs</span>
+              <span id="target-badge" class="target-badge is-official">Official backend</span>
+            </div>
+            <pre><code id="target-code-output"></code></pre>
+            <div id="target-code-note" class="code-window-foot"></div>
+          </div>
         </div>
       </div>
+    </section>
+
+    <!-- Section 2: Features & Type System -->
+    <section id="features" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Language &amp; Type System</div>
+          <h2 class="section-title">Cut like a crystal. Engineered for real-world production.</h2>
+          <p class="section-lead">
+            Harness decades of functional programming research without giving up clean interop, instant rebuilds, or pragmatic tooling.
+          </p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2" />
+                <line x1="12" y1="22" x2="12" y2="15.5" />
+                <polyline points="22 8.5 12 15.5 2 8.5" />
+              </svg>
+            </div>
+            <h3>Algebraic Data Types &amp; Pattern Matching</h3>
+            <p>Model domain states precisely and let the compiler check exhaustiveness on every branch so invalid states become unrepresentable.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="6" rx="2" />
+                <rect x="3" y="14" width="18" height="6" rx="2" />
+              </svg>
+            </div>
+            <h3>Row Polymorphism &amp; Extensible Records</h3>
+            <p>Compose lightweight structural records and open variants cleanly without boilerplate wrappers, with full type inference.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M8 12h8" />
+                <path d="M12 8v8" />
+              </svg>
+            </div>
+            <h3>Higher-Kinded Types &amp; Type Classes</h3>
+            <p>Abstract cleanly over Functors, Monads, Traversables, and custom algebras with functional dependencies and coherent instances.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 18 22 12 16 6" />
+                <polyline points="8 6 2 12 8 18" />
+              </svg>
+            </div>
+            <h3>Higher-Rank Polymorphism</h3>
+            <p>Encode safe local mutation, scoped resources, lenses, and advanced abstractions directly in the type system with zero runtime cost.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2v20" />
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+              </svg>
+            </div>
+            <h3>Seamless FFI &amp; Ecosystem Reuse</h3>
+            <p>Wrap existing libraries from npm or your chosen backend runtime with tiny, explicit foreign modules and typed boundaries.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+            </div>
+            <h3>Instant Rebuilds &amp; Great Tooling</h3>
+            <p>Fast incremental compilation, Spago package management, Pursuit documentation search, and responsive IDE integration via LSP.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Install & Tooling -->
+    <section id="install" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Get Started in Seconds</div>
+          <h2 class="section-title">Install the compiler &amp; Spago.</h2>
+          <p class="section-lead">
+            Start building web apps, servers, CLIs, or cross-target libraries with the official compiler and Spago package manager.
+          </p>
+        </div>
+
+        <div class="install-grid">
+          <div class="install-card">
+            <h3>Install via npm</h3>
+            <p>The fastest way to install both the PureScript compiler and Spago build tool (requires Node.js).</p>
+
+            <div class="cmd-box">
+              <code><span class="cmd-prompt">$</span>npm install -g purescript spago</code>
+              <button type="button" class="copy-btn" data-copy="npm install -g purescript spago">Copy</button>
+            </div>
+
+            <div class="cmd-box">
+              <code><span class="cmd-prompt">$</span>mkdir my-project &amp;&amp; cd my-project &amp;&amp; spago init &amp;&amp; spago run</code>
+              <button type="button" class="copy-btn" data-copy="mkdir my-project && cd my-project && spago init && spago run">Copy</button>
+            </div>
+
+            <div class="inline-links">
+              <a href="https://github.com/purescript/spago/blob/master/README.md">Spago documentation &rarr;</a>
+              <a href="https://github.com/purescript/documentation/blob/master/guides/Getting-Started.md">Full Getting Started Guide &rarr;</a>
+            </div>
+          </div>
+
+          <div class="install-card">
+            <h3>Binaries &amp; Editor Support</h3>
+            <p>
+              Prefer standalone binaries without npm? Precompiled compiler releases are published for macOS, Linux, and Windows directly on GitHub.
+            </p>
+            <p>
+              First-class editor plugins provide live type-on-hover, auto-imports, code actions, and instant typechecking in VS Code, Neovim, Emacs, Helix, and more.
+            </p>
+
+            <div class="inline-links">
+              <a href="https://github.com/purescript/purescript/releases">Download precompiled binaries &rarr;</a>
+              <a href="https://github.com/purescript/documentation/blob/master/ecosystem/Editor-and-tool-support.md">Editor &amp; LSP plugins &rarr;</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Learn & Community -->
+    <section id="learn" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Ecosystem &amp; Community</div>
+          <h2 class="section-title">Everything you need to learn, build, and connect.</h2>
+        </div>
+
+        <div class="resource-grid">
+          <a href="https://pursuit.purescript.org" class="resource-card">
+            <div>
+              <div class="resource-tag">Packages</div>
+              <h3>Pursuit</h3>
+              <p>Searchable API documentation and type-signature search across PureScript libraries.</p>
+            </div>
+            <span class="resource-arrow">pursuit.purescript.org &rarr;</span>
+          </a>
+
+          <a href="https://book.purescript.org" class="resource-card">
+            <div>
+              <div class="resource-tag">Free Book</div>
+              <h3>PureScript by Example</h3>
+              <p>Practical projects guiding you from first steps to real-world typed FP applications.</p>
+            </div>
+            <span class="resource-arrow">book.purescript.org &rarr;</span>
+          </a>
+
+          <a href="https://github.com/purescript/documentation" class="resource-card">
+            <div>
+              <div class="resource-tag">Reference</div>
+              <h3>Documentation</h3>
+              <p>Official language reference, compiler error guides, FFI docs, and learning pathways.</p>
+            </div>
+            <span class="resource-arrow">purescript/documentation &rarr;</span>
+          </a>
+
+          <a href="https://discourse.purescript.org" class="resource-card">
+            <div>
+              <div class="resource-tag">Forum</div>
+              <h3>Discourse</h3>
+              <p>In-depth technical discussions, RFCs, announcements, and Q&amp;A with maintainers.</p>
+            </div>
+            <span class="resource-arrow">discourse.purescript.org &rarr;</span>
+          </a>
+
+          <a href="chat/" class="resource-card">
+            <div>
+              <div class="resource-tag">Live Chat</div>
+              <h3>Discord</h3>
+              <p>Friendly community channels for beginners, library authors, and backend hackers.</p>
+            </div>
+            <span class="resource-arrow">Join the chat &rarr;</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a href="#" class="nav-brand" aria-label="PureScript">
+        <svg viewBox="6 6 85 52" aria-hidden="true">
+          <polygon points="65.619,50.241 59.156,44.206 30.775,44.206 37.238,50.241" />
+          <polygon points="37.238,29.085 30.775,35.12 59.156,35.12 65.619,29.085" />
+          <polygon points="65.617,19.997 59.156,13.96 30.777,13.96 37.238,19.997" />
+          <path d="M27.789,25.97l-4.27-4.271L7.689,37.53c-0.568,0.567-0.882,1.328-0.88,2.134c0,0.808,0.312,1.565,0.88,2.133l15.83,15.83l4.27-4.267L14.094,39.663L27.789,25.97z" />
+          <path d="M88.705,22.407L72.881,6.575l-4.268,4.269L82.301,24.54L68.613,38.235l4.268,4.269l15.824-15.827c0.57-0.572,0.885-1.331,0.885-2.139C89.588,23.731,89.275,22.976,88.705,22.407" />
+        </svg>
+        <span>PureScript</span>
+      </a>
+
+      <div class="footer-links">
+        <a href="https://github.com/purescript/purescript">GitHub</a>
+        <a href="https://discourse.purescript.org">Discourse</a>
+        <a href="chat/">Discord</a>
+        <a href="https://twitter.com/purescript">Twitter / X</a>
+        <a href="code-of-conduct/">Code of Conduct</a>
+      </div>
+
+      <div class="footer-meta">
+        <p>&copy; PureScript 2017&ndash;2026</p>
+        <p>The PureScript logo by Gareth Hughes is used under the terms of the Creative Commons Attribution 4.0 license.</p>
+      </div>
     </div>
-  </section>
-  <footer>
-    <p class="text-center">
-      <a href="https://github.com/purescript/purescript"><i class="fa fa-github-square"></i></a>
-      <a href="https://twitter.com/purescript"><i class="fa fa-twitter-square"></i></a>
-    </p>
-    <p class="text-center text-muted"><small>&copy; PureScript 2017–2025</small></p>
-    <p class="text-center text-muted"><small>The PureScript logo by Gareth Hughes is used under the terms of the Creative Commons Attribution 4.0 license.</small></p>
   </footer>
 
+  <script src="js/emblems.js" defer></script>
+  <script src="js/critters.js" defer></script>
+  <script src="js/gems.js" defer></script>
+  <script src="js/app.js" defer></script>
 </body>
 
 </html>
