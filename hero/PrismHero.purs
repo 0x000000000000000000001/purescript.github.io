@@ -302,22 +302,21 @@ spinOffset spinA cPlane = rotYCS (Math.cos spinA) (Math.sin spinA) cPlane
 
 makeClassicRig :: Number -> Number -> Number -> Number -> Basis3 -> SceneRig
 makeClassicRig bob t mx my crystal =
-  -- True nested 360-degree gyroscopic armillary gimbals:
-  -- Ring 3 (outer, r=1.47) sweeps continuously in X/Y/Z; Ring 2 (middle, r=1.33) pivots 360 deg
-  -- inside Ring 3; Ring 1 (inner, r=1.18) pivots 360 deg perpendicularly inside Ring 2.
-  -- Incommensurable frequencies sweep the full protective sphere while keeping scissor crossings
-  -- crisp and brief (<= 0.6s). Pure C-infinity time motion (zero pulse/target geometric jumps!).
+  -- True nested 360-degree gyroscopic armillary gimbals with cohesive ~1.5x hierarchy:
+  -- Ring 3 (outer, r=1.47) sweeps assertively in X/Y/Z (~0.85 rad/s); Ring 2 (middle, r=1.33)
+  -- pivots 360 deg inside Ring 3 (~1.32 rad/s); Ring 1 (inner, r=1.18) pivots 360 deg
+  -- perpendicularly inside Ring 2 (~2.02 rad/s). Pure C-infinity time motion (zero pulse jumps!).
   let
     frame3 =
       makePrecess3
-        (t * 0.37 + 0.96 - my * 0.14)
-        (t * 0.47 + 0.42 + mx * 0.18)
-        (t * 0.23 + 0.34)
-    frame2 = mountGimbalX frame3 0.42 (t * 0.86 + 1.18) 0.08
-    frame1 = mountGimbalZ frame2 0.56 (1.16 - t * 1.39) 0.07
-    spin1 = t * 0.92 + 0.35
-    spin2 = 1.15 - t * 0.64
-    spin3 = t * 0.31 + 0.65
+        (t * 0.72 + 0.96 - my * 0.14)
+        (t * 0.56 + 0.42 + mx * 0.18)
+        (t * 0.58 + 0.34)
+    frame2 = mountGimbalX frame3 0.42 (t * 0.89 + 1.18) 0.08
+    frame1 = mountGimbalZ frame2 0.56 (1.16 - t * 1.19) 0.07
+    spin1 = t * 1.18 + 0.35
+    spin2 = 1.15 - t * 0.82
+    spin3 = t * 0.55 + 0.65
     ring1 = spinBasis frame1 spin1
     ring2 = spinBasis frame2 spin2
     ring3 = spinBasis frame3 spin3
@@ -338,18 +337,18 @@ makeClassicRig bob t mx my crystal =
 
 makeWaveRig :: Number -> Number -> Number -> Number -> Basis3 -> SceneRig
 makeWaveRig bob t mx my crystal =
-  -- Energetic 360-degree nested gimbals sweeping rapidly across X, Y, and Z around the prism
+  -- Energetic 360-degree nested gimbals (~1.55x hierarchy) sweeping rapidly across X, Y, and Z
   let
     frame3 =
       makePrecess3
-        (t * 0.45 + 0.92 - my * 0.15)
-        (t * 0.59 + 0.48 + mx * 0.20)
-        (t * 0.28 + 0.30)
-    frame2 = mountGimbalX frame3 0.46 (t * 1.08 + 1.22) 0.06
-    frame1 = mountGimbalZ frame2 0.60 (1.12 - t * 1.72) 0.06
-    spin1 = t * 1.24 + 0.25
-    spin2 = 0.85 - t * 0.88
-    spin3 = t * 0.46 + 0.45
+        (t * 0.86 + 0.92 - my * 0.15)
+        (t * 0.67 + 0.48 + mx * 0.20)
+        (t * 0.69 + 0.30)
+    frame2 = mountGimbalX frame3 0.46 (t * 1.07 + 1.22) 0.06
+    frame1 = mountGimbalZ frame2 0.60 (1.12 - t * 1.43) 0.06
+    spin1 = t * 1.42 + 0.25
+    spin2 = 0.85 - t * 0.98
+    spin3 = t * 0.68 + 0.45
     ring1 = spinBasis frame1 spin1
     ring2 = spinBasis frame2 spin2
     ring3 = spinBasis frame3 spin3
@@ -370,18 +369,18 @@ makeWaveRig bob t mx my crystal =
 
 makeForgeRig :: Number -> Number -> Number -> Number -> Basis3 -> SceneRig
 makeForgeRig bob t mx my crystal =
-  -- Stately heavy-brass astronomical 360-degree gimbals with measured sovereign sweep
+  -- Stately heavy-brass astronomical 360-degree gimbals with measured ~1.5x hierarchy
   let
     frame3 =
       makePrecess3
-        (t * 0.29 + 1.02 - my * 0.12)
-        (t * 0.39 + 0.46 + mx * 0.16)
-        (t * 0.18 + 0.36)
-    frame2 = mountGimbalX frame3 0.36 (t * 0.68 + 1.24) 0.10
-    frame1 = mountGimbalZ frame2 0.50 (1.20 - t * 1.11) 0.09
-    spin1 = t * 0.78 + 0.52
-    spin2 = 0.78 - t * 0.56
-    spin3 = t * 0.26 + 0.40
+        (t * 0.56 + 1.02 - my * 0.12)
+        (t * 0.44 + 0.46 + mx * 0.16)
+        (t * 0.45 + 0.36)
+    frame2 = mountGimbalX frame3 0.36 (t * 0.71 + 1.24) 0.10
+    frame1 = mountGimbalZ frame2 0.50 (1.20 - t * 0.96) 0.09
+    spin1 = t * 0.92 + 0.52
+    spin2 = 0.78 - t * 0.63
+    spin3 = t * 0.42 + 0.40
     ring1 = spinBasis frame1 spin1
     ring2 = spinBasis frame2 spin2
     ring3 = spinBasis frame3 spin3
