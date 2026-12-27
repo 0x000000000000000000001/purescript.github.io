@@ -1407,56 +1407,6 @@ evalOpticalBeams params relP wide =
   in
     add3 (add3 whiteBeam spectralFan) exitSpark
 
--- | Ultra-delicate analytic protective-sphere shell contained cleanly inside the outer armillary ring:
--- | keeps the 16-facet diamond crystal 100% razor-clear and avoids any sharp soap-bubble outline via
--- | a smooth grazing feather (`smoothstep 0.0 0.24 ndv`), while breathing softly along the 3 tumbling
--- | ring planes during orbital conjunction crossings and target switches.
-evalProtectiveField :: Params -> SceneRig -> Vec3 -> Vec3 -> Vec3 -> Number -> Vec3
-evalProtectiveField params rig accentLin ro rd maxDist =
-  let
-    center = vec3 0.0 rig.bob 0.0
-    oc = sub3 ro center
-    -- Flush with the outer armillary ring so the rings contain the protective sphere cleanly
-    rField = rig.r3 - 0.012
-    bF = dot3 oc rd
-    cF = dot3 oc oc - rField * rField
-    discF = bF * bF - cF
-  in
-    if discF <= 0.0 then
-      vec3 0.0 0.0 0.0
-    else
-      let
-        tF = negate bF - Math.sqrt (Math.maxF 0.0 discF)
-      in
-        if tF <= 0.1 || tF >= maxDist then
-          vec3 0.0 0.0 0.0
-        else
-          let
-            pF = sub3 (add3 ro (scale3 tF rd)) center
-            nF = scale3 (1.0 / rField) pF
-            ndv = Math.clampF (Math.abs (dot3 nF rd)) 0.0 1.0
-            -- Feathered grazing Fresnel halo: 0 over the crystal core, soft whisper near r3, 0 at silhouette (no hard bubble edge!)
-            edgeFeather = Math.smoothstep 0.0 0.24 ndv
-            rim = safePow (1.0 - ndv) 3.8 * edgeFeather
-            -- Delicate great-circle energy trails clinging to the 3 tumbling ring planes on the sphere
-            d1 = dot3 rig.ring1.ry pF
-            d2 = dot3 rig.ring2.ry pF
-            d3 = dot3 rig.ring3.ry pF
-            w1 = Math.exp (negate (d1 * d1 * 72.0))
-            w2 = Math.exp (negate (d2 * d2 * 72.0))
-            w3 = Math.exp (negate (d3 * d3 * 72.0))
-            ringWake = Math.minF 1.15 (w1 * 0.50 + w2 * 0.42 + w3 * 0.36) * safePow (1.0 - ndv) 1.5 * edgeFeather
-            -- Subtle harmonic shimmer modulated smoothly by conjunction crossings and target pulse
-            wave = 0.82 + 0.18 * Math.sin (vec3Y pF * 8.5 + vec3X pF * 4.8 - params.time * 2.1)
-            revive = 0.58 + rig.conj * 0.72 + params.pulse * 0.90
-            champagneGold = vec3 0.96 0.74 0.34
-            rimHue = mix3 champagneGold accentLin (0.44 + params.pulse * 0.30)
-            wakeHue = mix3 accentLin champagneGold (0.38 + rig.conj * 0.24)
-            rimCol = scale3 (rim * (0.048 + rig.conj * 0.072 + params.pulse * 0.105) * wave) rimHue
-            wakeCol = scale3 (ringWake * 0.042 * revive) wakeHue
-          in
-            add3 rimCol wakeCol
-
 -- | ACES filmic tone mapping with NaN-safe sRGB gamma encoding.
 toneMap :: Vec3 -> Vec3
 toneMap x =
@@ -1544,10 +1494,7 @@ shadePixel params uv =
         in
           case march.hit of
             Nothing ->
-              let
-                fieldCol = evalProtectiveField params rig accentLin ro rd tLeave
-              in
-                add3 (add3 (add3 backdrop beams) auraCol) fieldCol
+              add3 (add3 backdrop beams) auraCol
             Just hit ->
               let
                 shaded =
@@ -1557,10 +1504,8 @@ shadePixel params uv =
                     shadeOrbitalRing params rig rd hit
                 -- Subtle volumetric scatter wrap so beams kiss the crystal and armillary edges cleanly
                 beamWrap = scale3 0.13 beams
-                -- Delicate front-shell ring wake only if the protective shell lies strictly in front of hit
-                fieldCol = evalProtectiveField params rig accentLin ro rd hit.dist
               in
-                add3 (add3 (add3 shaded beamWrap) (scale3 0.14 auraCol)) fieldCol
+                add3 (add3 shaded beamWrap) (scale3 0.14 auraCol)
 
     -- 4. Left-half obsidian contrast veil for razor-crisp Hero typography readability
     leftVeil = 1.0 - wide * 0.66 * (1.0 - Math.smoothstep 0.10 0.54 u)

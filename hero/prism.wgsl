@@ -719,31 +719,6 @@ fn raymarchBounded(params: Params, rig: Rec_bob_crystal_ring1_ring2_ring3_o1_o2_
   return _res13;
 }
 
-fn evalProtectiveField(params: Params, rig: Rec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3_conj, accentLin: vec3<f32>, ro: vec3<f32>, rd: vec3<f32>, maxDist: f32) -> vec3<f32> {
-  let center: vec3<f32> = vec3<f32>(0.0, rig.bob, 0.0);
-  let oc: vec3<f32> = ro - center;
-  let rField: f32 = rig.r3 - 0.012;
-  let bF: f32 = dot(oc, rd);
-  let discF: f32 = (bF * bF) - (dot(oc, oc) - (rField * rField));
-  if (discF <= 0.0) {
-    return vec3<f32>(0.0, 0.0, 0.0);
-  } else {
-    let tF: f32 = (-bF) - sqrt(max(0.0, discF));
-    if ((tF <= 0.1) || (tF >= maxDist)) {
-      return vec3<f32>(0.0, 0.0, 0.0);
-    } else {
-      let pF: vec3<f32> = (ro + (rd * tF)) - center;
-      let ndv: f32 = clamp(abs(dot(pF * (1.0 / rField), rd)), 0.0, 1.0);
-      let edgeFeather: f32 = smoothstep(0.0, 0.24, ndv);
-      let d1: f32 = dot(rig.ring1.ry, pF);
-      let d2: f32 = dot(rig.ring2.ry, pF);
-      let d3: f32 = dot(rig.ring3.ry, pF);
-      let champagneGold: vec3<f32> = vec3<f32>(0.96, 0.74, 0.34);
-      return (mix(champagneGold, accentLin, 0.44 + (params.pulse * 0.3)) * (((pow(max(0.0001, 1.0 - ndv), 3.8) * edgeFeather) * ((0.048 + (rig.conj * 0.072)) + (params.pulse * 0.105))) * (0.82 + (0.18 * sin(((pF.y * 8.5) + (pF.x * 4.8)) - (params.time * 2.1)))))) + (mix(accentLin, champagneGold, 0.38 + (rig.conj * 0.24)) * ((((min(1.15, ((exp(-((d1 * d1) * 72.0)) * 0.5) + (exp(-((d2 * d2) * 72.0)) * 0.42)) + (exp(-((d3 * d3) * 72.0)) * 0.36)) * pow(max(0.0001, 1.0 - ndv), 1.5)) * edgeFeather) * 0.042) * ((0.58 + (rig.conj * 0.72)) + (params.pulse * 0.9))));
-    }
-  }
-}
-
 fn calcNormal(params: Params, rig: Rec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3_conj, p: vec3<f32>, e: f32) -> vec3<f32> {
   let k1: vec3<f32> = vec3<f32>(1.0, -1.0, -1.0);
   let k2: vec3<f32> = vec3<f32>(-1.0, -1.0, 1.0);
@@ -946,12 +921,11 @@ fn shadePixel(params: Params, uv: vec2<f32>) -> vec4<f32> {
     _val12 = backdrop + beams;
   } else {
     let sqrtDisc: f32 = sqrt(max(0.0, disc));
-    let tLeave: f32 = min(9.0, (-bDot) + sqrtDisc);
     let rig: Rec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3_conj = makeSceneRig(params);
-    let march: Rec_hit_glow = raymarchBounded(params, rig, ro, rd, max(0.1, (-bDot) - sqrtDisc), tLeave, 56i);
+    let march: Rec_hit_glow = raymarchBounded(params, rig, ro, rd, max(0.1, (-bDot) - sqrtDisc), min(9.0, (-bDot) + sqrtDisc), 56i);
     let auraCol: vec3<f32> = mix(vec3<f32>(0.22, 0.56, 1.0), accentLin, 0.62) * (march.glow * ((0.12 + (params.pulse * 0.16)) + (rig.conj * 0.06)));
     if (march.hit.tag == 0u) {
-      _val12 = ((backdrop + beams) + auraCol) + evalProtectiveField(params, rig, accentLin, ro, rd, tLeave);
+      _val12 = (backdrop + beams) + auraCol;
     } else {
       var _val18: vec3<f32>;
       if (march.hit.c1_0.matId == 1i) {
@@ -959,7 +933,7 @@ fn shadePixel(params: Params, uv: vec2<f32>) -> vec4<f32> {
       } else {
         _val18 = shadeOrbitalRing(params, rig, rd, march.hit.c1_0);
       }
-      _val12 = ((_val18 + (beams * 0.13)) + (auraCol * 0.14)) + evalProtectiveField(params, rig, accentLin, ro, rd, march.hit.c1_0.dist);
+      _val12 = (_val18 + (beams * 0.13)) + (auraCol * 0.14);
     }
   }
   let finalCol: vec3<f32> = mix(toneMap(_val12 * clamp(((1.0 - ((wide * 0.66) * (1.0 - smoothstep(0.1, 0.54, u)))) * (1.0 - (((1.0 - wide) * 0.56) * smoothstep(0.4, 0.78, v)))) * (1.0 - ((((u - 0.5) * (u - 0.5)) * 0.3) + (((v - 0.5) * (v - 0.5)) * 0.38))), 0.22, 1.04)), vec3<f32>(0.0314, 0.0431, 0.0784), smoothstep(0.87, 1.0, v));
