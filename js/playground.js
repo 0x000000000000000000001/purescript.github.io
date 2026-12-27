@@ -1595,48 +1595,18 @@ PureScript."""
 
     findInvitingCaretPos(code) {
       const lines = (code || '').split('\n');
-      const maxVisibleLine = Math.min(lines.length, 18);
       let offset = 0;
-      let fallbackPos = -1;
-
-      for (let i = 0; i < maxVisibleLine; i++) {
-        const line = lines[i];
-        const trimmed = line.trim();
-        // Prefer placing the blinking caret right inside a visible string literal
-        const strMatch = /"([^"\\]{2,28})"/.exec(line);
-        if (strMatch && !trimmed.startsWith('--') && !trimmed.startsWith('import ')) {
-          return offset + strMatch.index + 1 + strMatch[1].length;
+      for (let i = 0; i < lines.length; i++) {
+        if (lines[i].trim().length > 0) {
+          return offset + lines[i].length;
         }
-        // Fallback: end of a visible expression/definition line (skipping module/import/comments)
-        if (
-          fallbackPos < 0 &&
-          i >= 5 &&
-          trimmed &&
-          !trimmed.startsWith('module ') &&
-          !trimmed.startsWith('import ') &&
-          !trimmed.startsWith('--')
-        ) {
-          fallbackPos = offset + line.length;
-        }
-        offset += line.length + 1;
+        offset += lines[i].length + 1;
       }
-      return fallbackPos >= 0 ? fallbackPos : 0;
+      return 0;
     }
 
     updateActiveLine() {
-      if (!this.els.editor || !this.editorFocused) {
-        if (this.activeLine !== 0) {
-          this.activeLine = 0;
-          this.updateHighlight();
-        }
-        return;
-      }
-      const pos = this.els.editor.selectionStart || 0;
-      const lineNo = this.els.editor.value.slice(0, pos).split('\n').length;
-      if (lineNo !== this.activeLine) {
-        this.activeLine = lineNo;
-        this.updateHighlight();
-      }
+      // Keep native blinking caret clean without adding a left-edge line box
     }
 
     focusEditor(force) {
@@ -1682,11 +1652,7 @@ PureScript."""
 
     updateHighlight() {
       if (!this.els.highlightCode) return;
-      this.els.highlightCode.innerHTML = highlightPureScript(
-        this.els.editor.value,
-        this.diagByLine,
-        this.editorFocused ? this.activeLine : 0
-      );
+      this.els.highlightCode.innerHTML = highlightPureScript(this.els.editor.value, this.diagByLine, 0);
       this.syncEditorScroll();
     }
 
