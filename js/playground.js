@@ -904,7 +904,7 @@ PureScript."""
     return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
-  function highlightPureScript(code, diagByLine) {
+  function highlightPureScript(code, diagByLine, activeLine) {
     if (!code) return '\n';
     const tokenRe =
       /(--[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(@[A-Z][A-Za-z0-9_']*)|\b(module|where|import|as|hiding|data|type|newtype|class|instance|derive|forall|case|of|let|in|if|then|else|do|ado|foreign|infix|infixl|infixr)\b|\b([A-Z][A-Za-z0-9_']*)\b|\b(\d+(?:\.\d+)?)\b|(::|->|=>|<-|<>|\||\\)/g;
@@ -968,10 +968,15 @@ PureScript."""
           }
         }
       }
-      const sev = diagByLine && diagByLine.get(i + 1);
-      out[i] = sev
-        ? `<span class="pg-hl-line is-${sev}">${html || ' '}</span>`
-        : html;
+      const lineNo = i + 1;
+      const sev = diagByLine && diagByLine.get(lineNo);
+      const isCur = activeLine === lineNo;
+      if (sev || isCur) {
+        const cls = (sev ? ` is-${sev}` : '') + (isCur ? ' is-caret' : '');
+        out[i] = `<span class="pg-hl-line${cls}">${html || ' '}</span>`;
+      } else {
+        out[i] = html;
+      }
     }
     return out.join('\n') + '\n';
   }
@@ -1446,6 +1451,9 @@ PureScript."""
       this.hasBooted = false;
       this.hasScheduledPrefetch = false;
       this.hasAutofocused = false;
+      this.userTouchedEditor = false;
+      this.editorFocused = false;
+      this.activeLine = 0;
       this.diagByLine = new Map();
       this.heroSourceCache = null;
 
@@ -1566,38 +1574,92 @@ PureScript."""
         bootIo.observe(this.els.root);
       }
 
-      // Smart one-time autofocus when user scrolls squarely into the Playground (desktop only)
+      // Smart viewport autofocus whenever the editable Main.purs window enters view (desktop only)
+      let editorWasInView = false;
+      const focusTarget = this.els.editorWindow || this.els.root;
       const focusIo = new IntersectionObserver(
         (entries) => {
-          if (this.hasAutofocused) {
-            focusIo.disconnect();
-            return;
-          }
-          const hit = entries.find((e) => e.isIntersecting && e.intersectionRatio >= 0.35);
-          if (hit) {
-            focusIo.disconnect();
+          const entry = entries[entries.length - 1];
+          const inView = Boolean(entry && entry.isIntersecting && entry.intersectionRatio >= 0.45);
+          if (inView && !editorWasInView) {
+            editorWasInView = true;
             this.focusEditor(false);
+          } else if (!inView && entry && entry.intersectionRatio < 0.08) {
+            editorWasInView = false;
           }
         },
-        { threshold: [0.35, 0.5] }
+        { threshold: [0.05, 0.45, 0.7] }
       );
-      focusIo.observe(this.els.root);
+      focusIo.observe(focusTarget);
+    }
+
+    findInvitingCaretPos(code) {
+      const lines = (code || '').split('\n');
+      const maxVisibleLine = Math.min(lines.length, 18);
+      let offset = 0;
+      let fallbackPos = -1;
+
+      for (let i = 0; i < maxVisibleLine; i++) {
+        const line = lines[i];
+        const trimmed = line.trim();
+        // Prefer placing the blinking caret right inside a visible string literal
+        const strMatch = /"([^"\\]{2,28})"/.exec(line);
+        if (strMatch && !trimmed.startsWith('--') && !trimmed.startsWith('import ')) {
+          return offset + strMatch.index + 1 + strMatch[1].length;
+        }
+        // Fallback: end of a visible expression/definition line (skipping module/import/comments)
+        if (
+          fallbackPos < 0 &&
+          i >= 5 &&
+          trimmed &&
+          !trimmed.startsWith('module ') &&
+          !trimmed.startsWith('import ') &&
+          !trimmed.startsWith('--')
+        ) {
+          fallbackPos = offset + line.length;
+        }
+        offset += line.length + 1;
+      }
+      return fallbackPos >= 0 ? fallbackPos : 0;
+    }
+
+    updateActiveLine() {
+      if (!this.els.editor || !this.editorFocused) {
+        if (this.activeLine !== 0) {
+          this.activeLine = 0;
+          this.updateHighlight();
+        }
+        return;
+      }
+      const pos = this.els.editor.selectionStart || 0;
+      const lineNo = this.els.editor.value.slice(0, pos).split('\n').length;
+      if (lineNo !== this.activeLine) {
+        this.activeLine = lineNo;
+        this.updateHighlight();
+      }
     }
 
     focusEditor(force) {
       if (!this.els.editor) return;
-      if (!force && (this.hasAutofocused || window.innerWidth < 760)) return;
+      if (!force && window.innerWidth < 760) return;
       const active = document.activeElement;
-      if (!force && active && active !== document.body && active !== document.documentElement) return;
+      if (!force && active) {
+        const tag = active.tagName;
+        // Never steal focus from a form input/select or another control inside the playground
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (this.els.root && this.els.root.contains(active) && active !== this.els.editor) return;
+      }
       this.hasAutofocused = true;
       try {
+        const prevScrollTop = this.els.editor.scrollTop;
         this.els.editor.focus({ preventScroll: true });
-        // Place caret on an inviting editable line (e.g. inside greet or line 1)
-        const val = this.els.editor.value;
-        const idx = val.indexOf('"PureScript"');
-        if (idx >= 0) {
-          this.els.editor.setSelectionRange(idx + 1, idx + 11);
+        if (!this.userTouchedEditor) {
+          const pos = this.findInvitingCaretPos(this.els.editor.value);
+          this.els.editor.setSelectionRange(pos, pos);
+          this.els.editor.scrollTop = prevScrollTop;
         }
+        this.editorFocused = true;
+        this.updateActiveLine();
       } catch (_) {}
       if (this.els.editorWindow) {
         this.els.editorWindow.classList.remove('is-focus-pulse');
@@ -1620,7 +1682,11 @@ PureScript."""
 
     updateHighlight() {
       if (!this.els.highlightCode) return;
-      this.els.highlightCode.innerHTML = highlightPureScript(this.els.editor.value, this.diagByLine);
+      this.els.highlightCode.innerHTML = highlightPureScript(
+        this.els.editor.value,
+        this.diagByLine,
+        this.editorFocused ? this.activeLine : 0
+      );
       this.syncEditorScroll();
     }
 
@@ -1645,9 +1711,13 @@ PureScript."""
       const doScroll = () => {
         sec.scrollIntoView({ behavior: 'auto', block: 'start' });
       };
-      requestAnimationFrame(doScroll);
+      requestAnimationFrame(() => {
+        doScroll();
+        this.focusEditor(true);
+      });
       setTimeout(() => {
         if (Math.abs(sec.getBoundingClientRect().top) > 120) doScroll();
+        this.focusEditor(true);
       }, 280);
     }
 
@@ -1738,11 +1808,33 @@ PureScript."""
       });
 
       this.els.editor.addEventListener('input', () => {
+        this.userTouchedEditor = true;
         this.diagByLine.clear();
         this.updateGutter();
+        this.activeLine = this.els.editor.value.slice(0, this.els.editor.selectionStart || 0).split('\n').length;
         this.updateHighlight();
         this.setLoading(true, 'Recompiling on edit...');
         this.scheduleCompile(340);
+      });
+
+      this.els.editor.addEventListener('focus', () => {
+        this.editorFocused = true;
+        this.updateActiveLine();
+      });
+
+      this.els.editor.addEventListener('blur', () => {
+        this.editorFocused = false;
+        this.updateActiveLine();
+      });
+
+      this.els.editor.addEventListener('mouseup', () => {
+        this.userTouchedEditor = true;
+        this.updateActiveLine();
+      });
+
+      this.els.editor.addEventListener('keyup', () => {
+        this.userTouchedEditor = true;
+        this.updateActiveLine();
       });
 
       this.els.editor.addEventListener('scroll', () => {
@@ -1874,8 +1966,12 @@ PureScript."""
         btn.className = 'code-tab' + (t.id === this.activeTarget ? ' is-active' : '');
         btn.style.setProperty('--tab-color', t.color);
         btn.innerHTML = `<span class="gem-dot" aria-hidden="true"></span><span class="tab-name">${t.name}</span><span class="tab-meta"><span class="tab-origin is-${t.origin}">${t.originLabel}</span><span class="tab-compiler">${t.compiler === 'purescript-backend-erl' ? 'backend-erl' : t.compiler}</span></span>`;
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', (ev) => {
           this.setTarget(t.id, true);
+          // On pointer click, return blinking caret to the editor so it stays invitingly editable
+          if (ev.detail > 0 && window.innerWidth >= 760) {
+            this.focusEditor(true);
+          }
         });
         this.els.tabs.appendChild(btn);
       });
@@ -1908,6 +2004,7 @@ PureScript."""
         if (this.onTargetChange) this.onTargetChange(this.activeTarget, false);
       }
 
+      this.userTouchedEditor = false;
       this.diagByLine.clear();
       this.syncControls();
       this.updateGutter();
