@@ -482,8 +482,8 @@
     },
     compile: {
       id: 'b-compile',
-      title: 'Frontend Compilation Speed (5 scenarios incl. 2,711-module b8x)',
-      note: 'Linear scale, lower is better. Total across polypurs App/AppAll cold + b8x 2,711-module cold, 1-file incremental (0.12 s in mu), and shared-module incremental (0.10 s in mu).',
+      title: 'Frontend Compilation Speed (5 scenarios up to 2,700+ modules)',
+      note: 'Linear scale, lower is better. Total across 300-module, 414-module, and 2,711-module real codebases, including 1-file incremental (0.12 s in mu) and shared-module incremental (0.10 s in mu).',
       scale: 'linear',
       axisMin: 0,
       axisMax: 95,
@@ -527,9 +527,9 @@
     },
     {
       tag: 'Stage 03 · Shared Optimizer (purescript-backend-optimizer)',
-      note: 'Cross-module inlining, dictionary elimination, and stream fusion collapse 3 traversals into 1 unboxed loop.',
+      note: 'Cross-module inlining, dictionary elimination, and loop fusion collapse 3 passes into 1 flat loop.',
       code:
-        `<span class="tk-c">-- After PBO inlining + monomorphization + loop deforestation</span>\n` +
+        `<span class="tk-c">-- After PBO inlining + specialization + loop fusion</span>\n` +
         `<span class="tk-c">-- 0 typeclass dicts · 0 closures · 0 intermediate arrays</span>\n` +
         `loop(xs <span class="tk-o">::</span> <span class="tk-t">Array</span> <span class="tk-t">Int</span>): acc = <span class="tk-n">0</span> <span class="tk-k">for</span> x <span class="tk-k">in</span> xs <span class="tk-k">if</span> x &gt; <span class="tk-n">10</span> { acc = acc + (x * <span class="tk-n">2</span>) }`,
     },
