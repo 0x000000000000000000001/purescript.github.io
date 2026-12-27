@@ -8,13 +8,13 @@
 
   const TARGETS = [
     { id: 'js',     name: 'JavaScript', ecosystem: 'npm',         color: '#f7df1e', gemColor: '#f5c542', rgb: '247, 223, 30' },
-    { id: 'rust',   name: 'Rust',       ecosystem: 'crates.io',   color: '#ff7a3d', gemColor: '#ff6b2c', rgb: '255, 122, 61' },
-    { id: 'go',     name: 'Go',         ecosystem: 'Go modules',  color: '#29d3f2', gemColor: '#00c4e8', rgb: '41, 211, 242' },
     { id: 'erlang', name: 'Erlang',     ecosystem: 'OTP',         color: '#f44b74', gemColor: '#f03e6b', rgb: '244, 75, 116' },
+    { id: 'rust',   name: 'Rust',       ecosystem: 'crates.io',   color: '#ff7a3d', gemColor: '#ff6b2c', rgb: '255, 122, 61' },
+    { id: 'scheme', name: 'Scheme',     ecosystem: 'Chez Scheme', color: '#34d399', gemColor: '#24c488', rgb: '52, 211, 153' },
     { id: 'wgsl',   name: 'WGSL',       ecosystem: 'WebGPU',      color: '#38f8c4', gemColor: '#28e8b4', rgb: '56, 248, 196' },
+    { id: 'go',     name: 'Go',         ecosystem: 'Go modules',  color: '#29d3f2', gemColor: '#00c4e8', rgb: '41, 211, 242' },
     { id: 'python', name: 'Python',     ecosystem: 'PyPI',        color: '#4ea8ff', gemColor: '#3b9eff', rgb: '78, 168, 255' },
     { id: 'php',    name: 'PHP',        ecosystem: 'Composer',    color: '#a78bfa', gemColor: '#9b7cf7', rgb: '167, 139, 250' },
-    { id: 'scheme', name: 'Scheme',     ecosystem: 'Chez Scheme', color: '#34d399', gemColor: '#24c488', rgb: '52, 211, 153' },
   ];
 
   const SHADER_MODES = ['Prism', 'Dispersion', 'Lattice'];

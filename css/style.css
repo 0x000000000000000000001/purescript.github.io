@@ -339,19 +339,21 @@ a:hover {
   filter: blur(4px);
 }
 
-/* Interactive Target Gem Pills */
+/* Interactive Target Gem Pills (balanced 4x2 grid matching spectral order) */
 .target-pills {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
+  max-width: 540px;
   margin: 0 0 32px;
 }
 
 .gem-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 7px 13px;
+  padding: 8px 12px;
   border-radius: 999px;
   background: rgba(12, 17, 30, 0.66);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -549,8 +551,8 @@ a:hover {
    ========================================================================== */
 
 .code-tabs {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 20px;
 }
@@ -558,8 +560,9 @@ a:hover {
 .code-tab {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 8px;
-  padding: 8px 15px;
+  padding: 9px 14px;
   border-radius: 10px;
   background: rgba(16, 22, 38, 0.7);
   border: 1px solid var(--border);
@@ -1249,6 +1252,7 @@ a:hover {
 }
 
 .tab-compiler {
+  margin-left: auto;
   font-family: var(--font-mono);
   font-size: 0.7rem;
   color: var(--text-dim);
@@ -2190,6 +2194,11 @@ a:hover {
 }
 
 @media (max-width: 760px) {
+  .target-pills,
+  .code-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .hero-shader-pill {
     left: 16px;
     right: 16px;
