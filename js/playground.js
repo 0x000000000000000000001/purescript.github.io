@@ -1411,6 +1411,46 @@ PureScript."""
       this.compileNow();
     }
 
+    scrollToPlayground() {
+      const sec = document.getElementById('playground');
+      if (!sec) return;
+      const doScroll = () => {
+        sec.scrollIntoView({ behavior: 'auto', block: 'start' });
+      };
+      requestAnimationFrame(doScroll);
+      setTimeout(() => {
+        if (Math.abs(sec.getBoundingClientRect().top) > 120) doScroll();
+      }, 280);
+    }
+
+    async applyShareHash(hashStr, shouldScroll) {
+      try {
+        const shared = await decodeShareState(hashStr);
+        if (shared && typeof shared.code === 'string') {
+          this.activePreset = '';
+          this.els.editor.value = shared.code;
+          if (shared.target && TARGETS_META[shared.target]) {
+            this.activeTarget = shared.target;
+            if (this.onTargetChange) this.onTargetChange(this.activeTarget, true);
+          }
+          this.diagByLine.clear();
+          this.syncControls();
+          this.updateGutter();
+          this.updateHighlight();
+          if (this.hasBooted) {
+            this.compileNow();
+          } else {
+            this.bootAndCompile();
+          }
+          if (shouldScroll) this.scrollToPlayground();
+          return true;
+        }
+      } catch (_) {
+        // Ignore malformed share hash
+      }
+      return false;
+    }
+
     async initFromHashOrDefault() {
       // Support official try.purescript.org ?gist=<id> and ?github=/<owner>/<repo>/<ref>/<file>.purs links!
       const qs = new URLSearchParams(window.location.search);
@@ -1429,6 +1469,7 @@ PureScript."""
               this.updateGutter();
               this.updateHighlight();
               this.bootAndCompile();
+              this.scrollToPlayground();
               return;
             }
           }
@@ -1444,30 +1485,30 @@ PureScript."""
             this.updateGutter();
             this.updateHighlight();
             this.bootAndCompile();
+            this.scrollToPlayground();
             return;
           }
         } catch (_) {}
       }
 
-      try {
-        const shared = await decodeShareState(window.location.hash);
-        if (shared && typeof shared.code === 'string') {
-          this.activePreset = '';
-          this.els.editor.value = shared.code;
-          if (shared.target && TARGETS_META[shared.target]) this.activeTarget = shared.target;
-          this.syncControls();
-          this.updateGutter();
-          this.updateHighlight();
-          this.bootAndCompile();
-          return;
-        }
-      } catch (_) {
-        // Ignore malformed share hash
+      if (await this.applyShareHash(window.location.hash, true)) {
+        return;
+      }
+      if (/^#playground(?:&|$)/.test(window.location.hash || '')) {
+        this.scrollToPlayground();
       }
       this.loadPreset('adts', false);
     }
 
     bindEvents() {
+      window.addEventListener('hashchange', () => {
+        if (/ps=/.test(window.location.hash || '')) {
+          this.applyShareHash(window.location.hash, true);
+        } else if (/^#playground(?:&|$)/.test(window.location.hash || '')) {
+          this.scrollToPlayground();
+        }
+      });
+
       this.els.editor.addEventListener('input', () => {
         this.diagByLine.clear();
         this.updateGutter();
