@@ -340,9 +340,12 @@ fn evalIncidentBeam(params: Params, relP: vec2<f32>, wide: f32) -> vec3<f32> {
   let by: f32 = relP.y;
   let inAlong: f32 = -((bx * 0.98545) - ((by - 0.01) * 0.16997));
   let inPerp: f32 = abs((bx * 0.16997) + ((by - 0.01) * 0.98545));
-  let inPkt1: Rec_bead_tail = cometParts(((inAlong * 2.8) + (params.time * 0.96)) - (params.pulse * 0.28), 230.0, 5.2);
-  let inPkt2: Rec_bead_tail = cometParts((((inAlong * 4.8) + (params.time * 1.56)) - (params.pulse * 0.42)) + 0.48, 290.0, 6.2);
-  return (((vec3<f32>(1.0, 0.99, 1.0) * (exp(-((inPerp * inPerp) * 16500.0)) * 0.88)) + (vec3<f32>(0.56, 0.78, 1.0) * (exp(-((inPerp * inPerp) * 1050.0)) * 0.082))) + (vec3<f32>(1.0, 0.99, 1.0) * ((exp(-((inPerp * inPerp) * 5400.0)) * ((inPkt1.bead * 1.1) + (inPkt2.bead * 0.62))) + (exp(-((inPerp * inPerp) * 10800.0)) * ((inPkt1.tail * 0.44) + (inPkt2.tail * 0.24)))))) * (((smoothstep(-0.01, 0.13, inAlong) * (1.0 - smoothstep(0.36, mix(0.86, 1.24, wide), inAlong))) * mix(1.0, 0.38 + (0.62 * (1.0 - smoothstep(0.2, 0.56, inAlong))), wide)) * (1.0 + (params.pulse * 0.42)));
+  let gapRaw: f32 = 1.0 - smoothstep(0.2, 0.4, inAlong);
+  let gapRamp: f32 = (gapRaw * gapRaw) * (3.0 - (2.0 * gapRaw));
+  let gapPhotons: f32 = 1.0 - smoothstep(0.2, 0.37, inAlong);
+  let inPkt1: Rec_bead_tail = cometParts(((inAlong * 3.5) + (params.time * 1.02)) - (params.pulse * 0.3), 230.0, 5.2);
+  let inPkt2: Rec_bead_tail = cometParts((((inAlong * 5.8) + (params.time * 1.64)) - (params.pulse * 0.45)) + 0.48, 290.0, 6.2);
+  return (((mix(vec3<f32>(0.58, 0.78, 1.0), vec3<f32>(1.0, 0.99, 1.0), mix(1.0, gapRaw, wide)) * ((exp(-((inPerp * inPerp) * mix(24000.0, 15800.0, mix(1.0, gapRaw, wide)))) * 0.92) * mix(1.0, 0.036 + (0.964 * gapRamp), wide))) + (vec3<f32>(0.56, 0.78, 1.0) * ((exp(-((inPerp * inPerp) * 1050.0)) * 0.088) * mix(1.0, 0.025 + (0.975 * gapRamp), wide)))) + (vec3<f32>(1.0, 0.99, 1.0) * (((exp(-((inPerp * inPerp) * 5400.0)) * ((inPkt1.bead * 1.15) + (inPkt2.bead * 0.66))) + (exp(-((inPerp * inPerp) * 10800.0)) * ((inPkt1.tail * 0.46) + (inPkt2.tail * 0.26)))) * mix(1.0, gapPhotons * gapPhotons, wide)))) * ((smoothstep(-0.01, 0.12, inAlong) * (1.0 - smoothstep(0.4, mix(0.86, 1.18, wide), inAlong))) * (1.0 + ((params.pulse * 0.44) * mix(1.0, gapRaw, wide))));
 }
 
 fn evalActivePhotons(params: Params, fi: f32, along: f32, perp: f32, perpSigned: f32, wHot: f32, wActiveCore: f32, actCore: f32, beamCol: vec3<f32>) -> vec3<f32> {

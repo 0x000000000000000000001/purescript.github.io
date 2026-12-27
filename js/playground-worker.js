@@ -4,7 +4,7 @@
  *
  * Loads:
  * - mu-core.mjs (mu PureScript frontend compiled by purjs)
- * - stdlib-externs.json.gz (214 precompiled stdlib + Purwgsl + Octo interfaces)
+ * - stdlib-externs.json.gz (259 precompiled stdlib + Purwgsl + TryPureScript interfaces)
  * - stdlib-corefn.json.gz (loaded lazily on first backend codegen)
  * - backends/<target>.mjs (each PureScript compiler compiled by purjs, loaded on demand)
  */

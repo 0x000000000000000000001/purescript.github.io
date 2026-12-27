@@ -1091,6 +1091,9 @@ starDustLayer scaleVal speed screenP accent t =
     scale3 (spark * twinkle * gate * 0.15) moteCol
 
 -- | Sleek pure white incident beam entering from left with white photon pulses streaming INTO the crystal.
+-- | On desktop viewports (`wide`), attenuates to a delicate whisper-thin atmospheric trace across the
+-- | left headline column and smoothly energizes into full diamond intensity and photon beads in the
+-- | open gap immediately before the armillary crystal (`inAlong` ~ 0.12..0.38).
 evalIncidentBeam :: Params -> Vec2 -> Number -> Vec3
 evalIncidentBeam params relP wide =
   let
@@ -1101,23 +1104,41 @@ evalIncidentBeam params relP wide =
     inSin = 0.16997
     inAlong = negate (bx * inCos - (by - 0.01) * inSin)
     inPerp = Math.abs (bx * inSin + (by - 0.01) * inCos)
-    -- Taper cleanly over the left hero typography while staying razor-crisp entering the crystal
-    textSoften = Math.mix 1.0 (0.38 + 0.62 * (1.0 - Math.smoothstep 0.20 0.56 inAlong)) wide
-    inMask = Math.smoothstep (-0.01) 0.13 inAlong * (1.0 - Math.smoothstep 0.36 (Math.mix 0.86 1.24 wide) inAlong) * textSoften
-    inCore = Math.exp (negate (inPerp * inPerp * 16500.0)) * 0.88
-    inSheath = Math.exp (negate (inPerp * inPerp * 1050.0)) * 0.082
 
-    -- Two staggered white photon packet streams moving strictly inward toward the crystal (- pulse accelerates inward)
-    inPkt1 = cometParts (inAlong * 2.8 + t * 0.96 - params.pulse * 0.28) 230.0 5.2
-    inPkt2 = cometParts (inAlong * 4.8 + t * 1.56 - params.pulse * 0.42 + 0.48) 290.0 6.2
+    -- Ultra-smooth C2 energize envelope: calm behind left typography (inAlong >= 0.40),
+    -- building cleanly through the open gap (0.38 -> 0.20) into full diamond strike at the crystal facet.
+    gapRaw = 1.0 - Math.smoothstep 0.20 0.40 inAlong
+    gapRamp = gapRaw * gapRaw * (3.0 - 2.0 * gapRaw)
+    gapPhotons = 1.0 - Math.smoothstep 0.20 0.37 inAlong
+
+    -- Desktop envelopes: whisper-thin ethereal trace behind headline, zero white fog or photon blasts on text.
+    coreEnv = Math.mix 1.0 (0.036 + 0.964 * gapRamp) wide
+    sheathEnv = Math.mix 1.0 (0.025 + 0.975 * gapRamp) wide
+    photonEnv = Math.mix 1.0 (gapPhotons * gapPhotons) wide
+    coreTint = mix3 (vec3 0.58 0.78 1.0) (vec3 1.0 0.99 1.0) (Math.mix 1.0 gapRaw wide)
+
+    -- Longitudinal beam bounds: crisp entry into crystal facet and soft atmospheric fade toward far left.
+    enterMask = Math.smoothstep (-0.01) 0.12 inAlong
+    farFade = 1.0 - Math.smoothstep 0.40 (Math.mix 0.86 1.18 wide) inAlong
+    inMask = enterMask * farFade
+
+    -- Finer hairline profile over the left typography, expanding cleanly as the beam condenses into the prism.
+    coreTight = Math.mix 24000.0 15800.0 (Math.mix 1.0 gapRaw wide)
+    inCore = Math.exp (negate (inPerp * inPerp * coreTight)) * 0.92 * coreEnv
+    inSheath = Math.exp (negate (inPerp * inPerp * 1050.0)) * 0.088 * sheathEnv
+
+    -- Two staggered white photon packet streams accelerating inward across the open gap into the crystal.
+    inPkt1 = cometParts (inAlong * 3.5 + t * 1.02 - params.pulse * 0.30) 230.0 5.2
+    inPkt2 = cometParts (inAlong * 5.8 + t * 1.64 - params.pulse * 0.45 + 0.48) 290.0 6.2
     inBeadSpot = Math.exp (negate (inPerp * inPerp * 5400.0))
     inTailSpot = Math.exp (negate (inPerp * inPerp * 10800.0))
     inPhotonEnergy =
-      inBeadSpot * (inPkt1.bead * 1.10 + inPkt2.bead * 0.62)
-        + inTailSpot * (inPkt1.tail * 0.44 + inPkt2.tail * 0.24)
+      ( inBeadSpot * (inPkt1.bead * 1.15 + inPkt2.bead * 0.66)
+          + inTailSpot * (inPkt1.tail * 0.46 + inPkt2.tail * 0.26)
+      ) * photonEnv
 
-    inPulse = 1.0 + params.pulse * 0.42
-    whiteBase = add3 (scale3 inCore (vec3 1.0 0.99 1.0)) (scale3 inSheath (vec3 0.56 0.78 1.0))
+    inPulse = 1.0 + params.pulse * 0.44 * Math.mix 1.0 gapRaw wide
+    whiteBase = add3 (scale3 inCore coreTint) (scale3 inSheath (vec3 0.56 0.78 1.0))
     whitePhotons = scale3 inPhotonEnergy (vec3 1.0 0.99 1.0)
   in
     scale3 (inMask * inPulse) (add3 whiteBase whitePhotons)

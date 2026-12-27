@@ -34,12 +34,12 @@
       </a>
 
       <ul class="nav-links">
-        <li><a href="#playground">Live Playground</a></li>
+        <li><a href="#playground">Playground</a></li>
         <li><a href="#platforms">Platforms</a></li>
+        <li><a href="#why-purescript">Why PureScript</a></li>
         <li><a href="#architecture">Architecture</a></li>
         <li><a href="#features">Features</a></li>
         <li><a href="#install">Install</a></li>
-        <li><a href="#learn">Learn</a></li>
         <li><a href="https://pursuit.purescript.org">Pursuit</a></li>
       </ul>
 
@@ -200,12 +200,12 @@
                 </div>
               </div>
 
-              <!-- Live JS Execution Console (when JavaScript tab is active) -->
+              <!-- Live Program Output Console (visible across JS, Rust, Go, Erlang, Python, PHP, Scheme) -->
               <div id="pg-js-runner" class="pg-runner-box" hidden>
                 <div class="pg-runner-bar">
                   <div class="pg-runner-title">
-                    <span class="pg-live-dot" aria-hidden="true"></span>
-                    <span>Live JS Output (sandboxed Worker)</span>
+                    <span id="pg-runner-dot" class="pg-live-dot" aria-hidden="true"></span>
+                    <span id="pg-runner-title-text">Live Output (executed via purjs in sandboxed Worker)</span>
                   </div>
                   <div class="pg-runner-controls">
                     <span id="pg-js-runtime" class="pg-ms-pill">0 ms</span>
@@ -242,7 +242,7 @@
       </div>
     </section>
 
-    <!-- Section 2: One Codebase, Every Platform (Web, Server, Desktop/Mobile Tauri 2, GPU) -->
+    <!-- Section 2: One Codebase, Every Platform (Web, Desktop/Mobile, Servers, GPU) -->
     <section id="platforms" class="section section-alt">
       <div class="container">
         <div class="section-header">
@@ -254,103 +254,368 @@
         </div>
 
         <div class="platform-grid">
+          <!-- Card 1: Web & Edge -->
           <article class="platform-card">
             <div class="platform-head">
               <span class="platform-tag" style="--p-color: #f7df1e;">Web &amp; Edge</span>
               <span class="target-badge is-official">Official + Next-Gen JS</span>
             </div>
             <h3>Zero-Tax JavaScript, 100% Registry</h3>
+
+            <div class="platform-visual" aria-hidden="true">
+              <svg viewBox="0 0 420 92" class="pv-svg">
+                <rect x="6" y="25" width="122" height="42" rx="9" fill="rgba(247,223,30,0.08)" stroke="rgba(247,223,30,0.45)" />
+                <text x="67" y="43" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="600" font-family="var(--font-mono)">Domain.purs</text>
+                <text x="67" y="58" text-anchor="middle" fill="#94a3b8" font-size="8.6" font-family="var(--font-mono)">ES2022+ &middot; ESM</text>
+                <path d="M 130 46 C 156 46, 156 16, 186 16" fill="none" stroke="#f7df1e" stroke-opacity="0.55" stroke-width="1.5" />
+                <path d="M 130 46 L 186 46" fill="none" stroke="#f7df1e" stroke-opacity="0.75" stroke-width="1.5" />
+                <path d="M 130 46 C 156 46, 156 76, 186 76" fill="none" stroke="#f7df1e" stroke-opacity="0.55" stroke-width="1.5" />
+                <rect x="190" y="5" width="106" height="22" rx="6" fill="#0c1324" stroke="rgba(255,255,255,0.14)" />
+                <text x="243" y="19" text-anchor="middle" fill="#e2e8f0" font-size="9.5" font-family="var(--font-mono)">Browser ESM</text>
+                <rect x="190" y="35" width="106" height="22" rx="6" fill="#0c1324" stroke="rgba(247,223,30,0.4)" />
+                <text x="243" y="49" text-anchor="middle" fill="#fef08a" font-size="9.5" font-family="var(--font-mono)">Node / Bun / Deno</text>
+                <rect x="190" y="65" width="106" height="22" rx="6" fill="#0c1324" stroke="rgba(255,255,255,0.14)" />
+                <text x="243" y="79" text-anchor="middle" fill="#e2e8f0" font-size="9.5" font-family="var(--font-mono)">Edge Workers</text>
+                <rect x="310" y="21" width="102" height="50" rx="9" fill="rgba(48,217,155,0.08)" stroke="rgba(48,217,155,0.42)" />
+                <text x="361" y="42" text-anchor="middle" fill="#63f5bf" font-size="13" font-weight="700" font-family="var(--font-display)">~1.0x</text>
+                <text x="361" y="57" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-family="var(--font-mono)">vs hand-written JS</text>
+              </svg>
+            </div>
+
             <p>
-              Ship clean ES2022+ modules and single-file bundles to browsers, Node.js, Bun, Deno, and Cloudflare Workers. Use Halogen, React, or vanilla DOM with full official Registry and npm compatibility, and JIT-friendly performance on par with hand-written JS via <code>purs</code>, Arista's <code>purescript-backend-es</code>, and <code>purjs</code>.
+              Ship clean ES2022+ modules and single-file bundles with Halogen, React, or vanilla DOM, full official Registry and npm compatibility, and V8 JIT performance matching imperative JS via <code>purs</code>, Arista's <code>purescript-backend-es</code>, and <code>purjs</code>.
             </p>
-            <div class="platform-stack">
-              <span>purs</span><span>backend-es</span><span>purjs</span><span>npm &amp; Registry</span>
+            <div class="platform-foot">
+              <div class="platform-stack">
+                <span>purs</span><span>backend-es</span><span>purjs</span><span>npm &amp; Registry</span>
+              </div>
+              <button type="button" class="try-jump-btn" data-try-preset="adts" data-try-target="js">Try JS live &uarr;</button>
             </div>
           </article>
 
+          <!-- Card 2: Desktop & Mobile Native -->
           <article class="platform-card is-featured">
             <div class="platform-head">
               <span class="platform-tag" style="--p-color: #ff7a3d;">Desktop &amp; Mobile Native</span>
               <span class="target-badge is-active">Tauri 2 &middot; Wails &middot; UniFFI</span>
             </div>
             <h3>Offline Native Apps Without Electron Bloat</h3>
+
+            <div class="platform-visual pv-desktop-box" aria-hidden="true">
+              <svg viewBox="0 0 420 66" class="pv-svg">
+                <rect x="6" y="13" width="112" height="40" rx="8" fill="rgba(255,122,61,0.1)" stroke="rgba(255,122,61,0.52)" />
+                <text x="62" y="31" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="600" font-family="var(--font-mono)">One PureScript</text>
+                <text x="62" y="45" text-anchor="middle" fill="#fdba74" font-size="8.8" font-family="var(--font-mono)">UI + Solver + PDF</text>
+                <path d="M 120 26 L 160 20" fill="none" stroke="#f7df1e" stroke-opacity="0.7" stroke-width="1.5" />
+                <path d="M 120 40 L 160 46" fill="none" stroke="#ff7a3d" stroke-opacity="0.85" stroke-width="1.5" />
+                <rect x="164" y="4" width="248" height="58" rx="10" fill="rgba(12,18,34,0.88)" stroke="rgba(255,122,61,0.34)" stroke-dasharray="4 3" />
+                <text x="288" y="16" text-anchor="middle" fill="#94a3b8" font-size="8.2" font-family="var(--font-mono)">SINGLE TAURI 2 NATIVE SHELL (WIN / MAC / LINUX)</text>
+                <rect x="174" y="22" width="106" height="32" rx="6" fill="#0d1527" stroke="rgba(247,223,30,0.4)" />
+                <text x="227" y="36" text-anchor="middle" fill="#fef08a" font-size="9.5" font-weight="600" font-family="var(--font-mono)">WebView UI</text>
+                <text x="227" y="48" text-anchor="middle" fill="#94a3b8" font-size="8.3" font-family="var(--font-mono)">purjs ESM</text>
+                <text x="290" y="41" text-anchor="middle" fill="#ff7a3d" font-size="11" font-family="var(--font-mono)">&harr;</text>
+                <rect x="300" y="22" width="102" height="32" rx="6" fill="#17121e" stroke="rgba(255,122,61,0.6)" />
+                <text x="351" y="36" text-anchor="middle" fill="#fdba74" font-size="9.5" font-weight="600" font-family="var(--font-mono)">Native Crate</text>
+                <text x="351" y="48" text-anchor="middle" fill="#94a3b8" font-size="8.3" font-family="var(--font-mono)">purust --lib</text>
+              </svg>
+              <div class="size-compare" aria-label="Installer footprint comparison">
+                <div class="size-row">
+                  <span class="size-lbl is-win">Tauri 2 + purust</span>
+                  <div class="size-track"><span class="size-fill is-win" style="width: 15%;"></span></div>
+                  <span class="size-val is-win">~15-27 MB</span>
+                </div>
+                <div class="size-row">
+                  <span class="size-lbl">Typical Electron app</span>
+                  <div class="size-track"><span class="size-fill is-heavy" style="width: 100%;"></span></div>
+                  <span class="size-val">~180 MB</span>
+                </div>
+              </div>
+            </div>
+
             <p>
-              Compile one PureScript codebase into both a static Web app (<code>purjs</code>) and a lightweight 100% offline native Desktop app for <strong>Windows, macOS, and Linux</strong> (~15 to 27 MB installers) using <strong>Tauri 2 + <code>octopurs --lib</code> + <code>purust --lib</code></strong>. Your UI runs untouched in the WebView while pure PureScript engines run in-process as an embedded native Rust crate over raw binary IPC with compile-time <code>OCTO_SCHEMA_HASH</code> checks and zero hand-written JSON/Serde glue.
+              Compile one PureScript codebase into both a static Web app (<code>purjs</code>) and a 100% offline native Desktop installer for <strong>Windows, macOS, and Linux</strong>. Your UI runs untouched in the WebView while compute-heavy PureScript engines run in-process as an embedded native Rust crate (<code>purust --lib</code>) with zero duplicated domain logic.
             </p>
             <p class="platform-proof">
-              <strong>Real-world proof:</strong> <a href="https://cutlist.frigo-dev.workers.dev/">CutList</a> ships one PureScript 2D/1D solver, pure-PureScript vector PDF 1.4 generator, and UI to both the Web and signed native Tauri 2 installers. The same <code>--lib</code> library path opens up <strong>Tauri 2 Mobile (iOS/Android)</strong>, <strong>Wails (Go)</strong>, and <strong>UniFFI (Swift &amp; Kotlin)</strong>.
+              <strong>Real-world proof:</strong> <a href="https://cutlist.frigo-dev.workers.dev/">CutList</a> ships one PureScript 2D/1D solver, pure-PureScript vector PDF 1.4 generator, and UI to both the Web and signed native Tauri 2 installers. The same <code>--lib</code> path opens up <strong>Tauri 2 Mobile (iOS/Android)</strong>, <strong>Wails (Go)</strong>, and <strong>UniFFI (Swift &amp; Kotlin)</strong>.
             </p>
-            <div class="platform-stack">
-              <span>Tauri 2</span><span>purust --lib</span><span>octopurs --lib</span><span>Wails / UniFFI</span>
+            <div class="platform-foot">
+              <div class="platform-stack">
+                <span>Tauri 2</span><span>purust --lib</span><span>Wails (Go)</span><span>UniFFI</span>
+              </div>
+              <button type="button" class="try-jump-btn" data-try-preset="desktop" data-try-target="rust">Try Desktop Core &uarr;</button>
             </div>
           </article>
 
+          <!-- Card 3: Servers & Polyglot Backends -->
           <article class="platform-card">
             <div class="platform-head">
               <span class="platform-tag" style="--p-color: #f44b74;">Servers &amp; Polyglot Backends</span>
               <span class="target-badge is-mature">BEAM Prod + Native AOT</span>
             </div>
-            <h3>BEAM Fault Tolerance, Native Speed, or Both</h3>
+            <h3>BEAM Fault Tolerance, Native Speed, &amp; Progressive Adoption</h3>
+
+            <div class="platform-visual" aria-hidden="true">
+              <svg viewBox="0 0 420 92" class="pv-svg">
+                <rect x="6" y="25" width="110" height="42" rx="9" fill="rgba(244,75,116,0.1)" stroke="rgba(244,75,116,0.5)" />
+                <text x="61" y="43" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="600" font-family="var(--font-mono)">Typed Core</text>
+                <text x="61" y="57" text-anchor="middle" fill="#fda4af" font-size="8.6" font-family="var(--font-mono)">thin FFI drawbridge</text>
+                <path d="M 118 46 C 142 46, 144 16, 168 16 M 118 46 L 168 46 M 118 46 C 142 46, 144 76, 168 76" fill="none" stroke="#f44b74" stroke-opacity="0.55" stroke-width="1.4" />
+                <rect x="172" y="4" width="114" height="24" rx="6" fill="#0c1324" stroke="rgba(244,75,116,0.45)" />
+                <text x="229" y="19" text-anchor="middle" fill="#fda4af" font-size="9.2" font-family="var(--font-mono)">BEAM / OTP (Prod)</text>
+                <rect x="294" y="4" width="118" height="24" rx="6" fill="#0c1324" stroke="rgba(255,122,61,0.45)" />
+                <text x="353" y="19" text-anchor="middle" fill="#fdba74" font-size="9.2" font-family="var(--font-mono)">Rust / crates.io</text>
+                <rect x="172" y="34" width="114" height="24" rx="6" fill="#0c1324" stroke="rgba(41,211,242,0.45)" />
+                <text x="229" y="49" text-anchor="middle" fill="#67e8f9" font-size="9.2" font-family="var(--font-mono)">Go / net/http</text>
+                <rect x="294" y="34" width="118" height="24" rx="6" fill="#0c1324" stroke="rgba(78,168,255,0.45)" />
+                <text x="353" y="49" text-anchor="middle" fill="#93c5fd" font-size="9.2" font-family="var(--font-mono)">Python / PyTorch</text>
+                <rect x="172" y="64" width="114" height="24" rx="6" fill="#0c1324" stroke="rgba(167,139,250,0.45)" />
+                <text x="229" y="79" text-anchor="middle" fill="#c4b5fd" font-size="9.2" font-family="var(--font-mono)">PHP 8 / Composer</text>
+                <rect x="294" y="64" width="118" height="24" rx="6" fill="#0c1324" stroke="rgba(52,211,153,0.45)" />
+                <text x="353" y="79" text-anchor="middle" fill="#6ee7b7" font-size="9.2" font-family="var(--font-mono)">Chez Scheme R6RS</text>
+              </svg>
+            </div>
+
             <p>
-              Run strongly-typed OTP supervision trees in production on Erlang/BEAM (<code>purerl</code> &amp; id3as's <code>purescript-backend-erl</code>), compile directly to native Rust (<code>purust</code>), Go (<code>gopurs</code>), Python 3.12+ for AI/ML (<code>pypurs</code>), PHP 8 for progressive legacy migrations (<code>phpurs</code>), or Chez Scheme (<code>purescm</code>). Need two ecosystems together? <code>octopurs</code> splits one typed program across runtimes over microsecond local SHM/UDS IPC with zero microservices.
+              Run strongly-typed OTP supervision trees in production on Erlang/BEAM (<code>purerl</code> &amp; id3as's <code>purescript-backend-erl</code>), compile natively to Rust (<code>purust</code>) or Go (<code>gopurs</code>), plug into Python AI/ML (<code>pypurs</code>), or introduce PureScript progressively into existing PHP 8 apps (<code>phpurs</code>) one module at a time via Strangler Fig migrations.
             </p>
-            <div class="platform-stack">
-              <span>BEAM / OTP</span><span>Rust</span><span>Go</span><span>Python</span><span>PHP</span><span>octopurs</span>
+            <div class="platform-foot">
+              <div class="platform-stack">
+                <span>BEAM / OTP</span><span>Rust</span><span>Go</span><span>Python</span><span>PHP</span><span>Scheme</span>
+              </div>
+              <button type="button" class="try-jump-btn" data-try-preset="safety" data-try-target="erlang">Try BEAM live &uarr;</button>
             </div>
           </article>
 
+          <!-- Card 4: GPU Compute & 3D Graphics -->
           <article class="platform-card">
             <div class="platform-head">
               <span class="platform-tag" style="--p-color: #38f8c4;">GPU Compute &amp; 3D Graphics</span>
               <span class="target-badge is-active">WebGPU WGSL</span>
             </div>
             <h3>The Exact Same PureScript on CPU and GPU</h3>
+
+            <div class="platform-visual" aria-hidden="true">
+              <svg viewBox="0 0 420 92" class="pv-svg">
+                <rect x="6" y="25" width="116" height="42" rx="9" fill="rgba(56,248,196,0.09)" stroke="rgba(56,248,196,0.52)" />
+                <text x="64" y="43" text-anchor="middle" fill="#ffffff" font-size="10.8" font-weight="600" font-family="var(--font-mono)">Shader.purs</text>
+                <text x="64" y="57" text-anchor="middle" fill="#5eead4" font-size="8.6" font-family="var(--font-mono)">ADTs + Vec3 + Math</text>
+                <path d="M 124 38 C 150 38, 150 22, 178 22" fill="none" stroke="#f7df1e" stroke-opacity="0.65" stroke-width="1.5" />
+                <path d="M 124 54 C 150 54, 150 70, 178 70" fill="none" stroke="#38f8c4" stroke-opacity="0.85" stroke-width="1.8" />
+                <rect x="182" y="8" width="116" height="28" rx="7" fill="#0c1324" stroke="rgba(247,223,30,0.38)" />
+                <text x="240" y="25" text-anchor="middle" fill="#fef08a" font-size="9.5" font-family="var(--font-mono)">CPU JS (purjs)</text>
+                <text x="240" y="49" text-anchor="middle" fill="#64748b" font-size="8.5" font-family="var(--font-mono)">identical math parity</text>
+                <rect x="182" y="56" width="116" height="28" rx="7" fill="rgba(56,248,196,0.1)" stroke="rgba(56,248,196,0.55)" />
+                <text x="240" y="73" text-anchor="middle" fill="#5eead4" font-size="9.5" font-weight="600" font-family="var(--font-mono)">WGSL + .layout.js</text>
+                <rect x="310" y="18" width="102" height="56" rx="9" fill="rgba(56,248,196,0.1)" stroke="rgba(56,248,196,0.48)" />
+                <text x="361" y="42" text-anchor="middle" fill="#38f8c4" font-size="15" font-weight="700" font-family="var(--font-display)">~107x</text>
+                <text x="361" y="56" text-anchor="middle" fill="#cbd5e1" font-size="8.2" font-family="var(--font-mono)">Metal / Vulkan / DX12</text>
+                <text x="361" y="67" text-anchor="middle" fill="#94a3b8" font-size="7.8" font-family="var(--font-mono)">GPU Particles vs JS</text>
+              </svg>
+            </div>
+
             <p>
-              <code>purwgsl</code> compiles pure PureScript records, tagged ADTs, monomorphized typeclasses, vectors, matrices, atomics, and shared workgroup memory directly to WGSL <code>@compute</code> and <code>@vertex/@fragment</code> shaders plus automatic W3C-aligned <code>.layout.js</code> buffer bridges. Even the 3D optical crystal animating the top of this page is pure PureScript compiled to WebGPU.
+              <code>purwgsl</code> compiles pure PureScript records, tagged ADTs, monomorphized typeclasses, vectors, matrices, and shared workgroup memory straight to WGSL shaders plus W3C-aligned <code>.layout.js</code> buffer bridges. Even the 3D optical prism animating the top of this page is pure PureScript running on WebGPU.
             </p>
             <p class="platform-proof">
               <strong>Explore live:</strong> <a href="https://0x000000000000000000001.github.io/purwgsl/">15+ interactive CPU JS vs GPU WGSL demos</a> (250k particles, SDF raymarching, path tracer, bitonic sort, tiled MatMul).
             </p>
-            <div class="platform-stack">
-              <span>purwgsl</span><span>WebGPU</span><span>Metal / Vulkan / DX12</span><span>CPU = GPU Parity</span>
+            <div class="platform-foot">
+              <div class="platform-stack">
+                <span>purwgsl</span><span>WebGPU</span><span>Metal / Vulkan / DX12</span>
+              </div>
+              <button type="button" class="try-jump-btn" data-try-preset="gpu" data-try-target="wgsl">Edit GPU Shader &uarr;</button>
             </div>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- Section 3: Open Multi-Target Architecture & Ecosystem Maturity -->
-    <section id="architecture" class="section">
+    <!-- Section 3: Why PureScript? Foundations, Longevity & Human/AI Velocity -->
+    <section id="why-purescript" class="section">
       <div class="container">
         <div class="section-header">
-          <div class="section-kicker">Open Compiler Ecosystem &middot; Transparent Maturity</div>
-          <h2 class="section-title">One typed IR. Shared optimizer. Community-owned backends.</h2>
+          <div class="section-kicker">Sound Foundations &middot; Future-Proof &middot; Built for Humans &amp; AI</div>
+          <h2 class="section-title">Write on sound foundations. Let compilers track the hardware.</h2>
           <p class="section-lead">
-            PureScript's multi-target ecosystem is built on open, composable compiler infrastructure shared across the community: official and self-hosted frontends feed a common typed CoreFn intermediate representation and Arista's <code>purescript-backend-optimizer</code>, letting every target benefit from the same functional optimizations.
+            For decades, choosing mathematical clarity meant sacrificing reach or native speed. PureScript ends that trade-off: keep your domain concise, immutable, and exhaustively checked while deterministic compilers track whichever runtime wins today and tomorrow.
           </p>
         </div>
 
-        <!-- Visual Pipeline Diagram -->
-        <div class="arch-pipeline" role="region" aria-label="PureScript multi-target compiler architecture">
-          <div class="arch-stage">
+        <!-- Row 1: Two Visual Editorial Pillars -->
+        <div class="why-duo-grid">
+          <!-- Pillar A: The Race & The Camera -->
+          <article class="why-card">
+            <div class="why-card-eyebrow">Longevity &amp; Target Independence</div>
+            <h3>Which language will win in ten years? We can afford to find out.</h3>
+
+            <div class="why-illustration" aria-label="Race track metaphor: Go yesterday, Rust today, tomorrow's runtime next, while PureScript is the camera tracking the leader">
+              <svg viewBox="0 0 480 156" class="why-svg">
+                <defs>
+                  <linearGradient id="cam-beam" x1="0%" y1="100%" x2="70%" y2="0%">
+                    <stop offset="0%" stop-color="#38f8c4" stop-opacity="0.34" />
+                    <stop offset="100%" stop-color="#38f8c4" stop-opacity="0.02" />
+                  </linearGradient>
+                </defs>
+                <!-- Track Lanes -->
+                <rect x="8" y="8" width="464" height="140" rx="10" fill="#070c17" stroke="rgba(255,255,255,0.08)" />
+                <line x1="18" y1="42" x2="462" y2="42" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4" />
+                <line x1="18" y1="74" x2="462" y2="74" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4" />
+                <line x1="18" y1="106" x2="462" y2="106" stroke="rgba(56,248,196,0.22)" />
+
+                <!-- Camera tracking beam onto Rust leader -->
+                <polygon points="328,125 270,58 370,58" fill="url(#cam-beam)" />
+
+                <!-- Lane 1: Yesterday Go -->
+                <text x="26" y="29" fill="#64748b" font-size="9.5" font-family="var(--font-mono)">LANE 1 &middot; YESTERDAY</text>
+                <line x1="150" y1="25" x2="255" y2="25" stroke="#29d3f2" stroke-width="2" stroke-opacity="0.45" />
+                <rect x="242" y="15" width="58" height="20" rx="10" fill="rgba(41,211,242,0.16)" stroke="#29d3f2" />
+                <text x="271" y="28.5" text-anchor="middle" fill="#67e8f9" font-size="10" font-weight="600" font-family="var(--font-mono)">Go</text>
+
+                <!-- Lane 2: Today Rust (Leader) -->
+                <text x="26" y="61" fill="#e2e8f0" font-size="9.5" font-family="var(--font-mono)">LANE 2 &middot; TODAY</text>
+                <line x1="150" y1="57" x2="310" y2="57" stroke="#ff7a3d" stroke-width="2.5" stroke-opacity="0.7" />
+                <rect x="298" y="47" width="66" height="20" rx="10" fill="rgba(255,122,61,0.22)" stroke="#ff7a3d" stroke-width="1.5" />
+                <text x="331" y="60.5" text-anchor="middle" fill="#fed7aa" font-size="10" font-weight="700" font-family="var(--font-mono)">Rust</text>
+
+                <!-- Lane 3: Tomorrow ??? -->
+                <text x="26" y="93" fill="#64748b" font-size="9.5" font-family="var(--font-mono)">LANE 3 &middot; TOMORROW</text>
+                <line x1="150" y1="89" x2="368" y2="89" stroke="#a78bfa" stroke-width="1.8" stroke-dasharray="5 5" stroke-opacity="0.65" />
+                <rect x="370" y="79" width="88" height="20" rx="10" fill="rgba(167,139,250,0.14)" stroke="#a78bfa" stroke-dasharray="3 2" />
+                <text x="414" y="92.5" text-anchor="middle" fill="#ddd6fe" font-size="9.6" font-family="var(--font-mono)">Next Target</text>
+
+                <!-- Lane 4: PureScript Camera -->
+                <text x="26" y="129" fill="#38f8c4" font-size="9.5" font-weight="600" font-family="var(--font-mono)">RAIL &middot; PURESCRIPT</text>
+                <line x1="150" y1="126" x2="452" y2="126" stroke="#38f8c4" stroke-width="2" stroke-opacity="0.5" />
+                <rect x="248" y="114" width="154" height="24" rx="8" fill="#0d2226" stroke="#38f8c4" stroke-width="1.5" />
+                <circle cx="264" cy="126" r="4.2" fill="#38f8c4" />
+                <text x="334" y="129.5" text-anchor="middle" fill="#ffffff" font-size="9.8" font-weight="600" font-family="var(--font-mono)">Camera Tracks All</text>
+              </svg>
+            </div>
+
+            <p>
+              <strong>The lead changes. The camera keeps pace.</strong> Go led yesterday, Rust leads today, and another runtime may lead tomorrow. Keeping domain software in PureScript means we get to <strong>root for every ecosystem</strong>: any breakthrough in Rust, Go, V8, BEAM, or WebGPU immediately benefits the same codebase.
+            </p>
+            <ul class="why-list">
+              <li><strong><code>N</code> apps, <code>1</code> compiler per target</strong> instead of <code>N</code> costly rewrites when hardware or runtime priorities shift.</li>
+              <li><strong>No all-or-nothing wall:</strong> adopt progressively via Strangler Fig migrations, compiling typed PureScript libraries directly into existing JS/TS, PHP, Go, or Rust codebases.</li>
+            </ul>
+          </article>
+
+          <!-- Pillar B: Fix the Foundations -->
+          <article class="why-card">
+            <div class="why-card-eyebrow">The Right Thing, Without the Compromise</div>
+            <h3>Fix the foundations. Stop paying the hidden rewrite tax.</h3>
+
+            <div class="why-illustration" aria-label="Contrast between fragile ad-hoc software struts and sound algebraic foundations compiled natively">
+              <svg viewBox="0 0 480 156" class="why-svg">
+                <rect x="8" y="8" width="464" height="140" rx="10" fill="#070c17" stroke="rgba(255,255,255,0.08)" />
+                <!-- Left: Flimsy foundations with struts -->
+                <text x="122" y="27" text-anchor="middle" fill="#f87171" font-size="9.5" font-weight="600" font-family="var(--font-mono)">WORSE IS BETTER (AD-HOC STRUTS)</text>
+                <path d="M 48 118 Q 122 38 196 118" fill="none" stroke="#f87171" stroke-width="2" stroke-dasharray="4 3" />
+                <line x1="68" y1="118" x2="108" y2="78" stroke="#fb923c" stroke-width="1.4" />
+                <line x1="176" y1="118" x2="136" y2="78" stroke="#fb923c" stroke-width="1.4" />
+                <line x1="122" y1="68" x2="122" y2="118" stroke="#fb923c" stroke-width="1.4" stroke-dasharray="2 2" />
+                <rect x="38" y="118" width="168" height="16" rx="4" fill="rgba(248,113,113,0.12)" stroke="rgba(248,113,113,0.4)" />
+                <text x="122" y="129.5" text-anchor="middle" fill="#fca5a5" font-size="8.5" font-family="var(--font-mono)">null &middot; hidden state &middot; glue</text>
+
+                <!-- Divider -->
+                <line x1="240" y1="22" x2="240" y2="136" stroke="rgba(255,255,255,0.08)" />
+
+                <!-- Right: Sound crystalline arch -->
+                <text x="358" y="27" text-anchor="middle" fill="#63f5bf" font-size="9.5" font-weight="600" font-family="var(--font-mono)">THE RIGHT THING (SOUND + NATIVE)</text>
+                <polygon points="358,42 406,78 392,118 324,118 310,78" fill="rgba(56,248,196,0.1)" stroke="#38f8c4" stroke-width="1.8" />
+                <line x1="358" y1="42" x2="358" y2="118" stroke="rgba(56,248,196,0.35)" stroke-width="1" />
+                <line x1="310" y1="78" x2="406" y2="78" stroke="rgba(56,248,196,0.35)" stroke-width="1" />
+                <rect x="274" y="118" width="168" height="16" rx="4" fill="rgba(48,217,155,0.14)" stroke="rgba(48,217,155,0.55)" />
+                <text x="358" y="129.5" text-anchor="middle" fill="#63f5bf" font-size="8.5" font-family="var(--font-mono)">ADTs &middot; purity &middot; native AOT</text>
+              </svg>
+            </div>
+
+            <p>
+              Like the unfinished gothic cathedral of Beauvais held together by iron rods, much of modern software stands on flimsy foundations patched with runtime checks. Deterministic native compilers let us finally build <strong>The Right Thing</strong> without giving up speed or ecosystem reach.
+            </p>
+            <div class="why-callout">
+              <strong>The hidden cost of rewriting:</strong> even if AI translates an entire codebase into a new systems language overnight, <em>can your team confidently review a production fix in that language the next morning?</em> Keep the domain in PureScript and switch targets without rewriting the app.
+            </div>
+          </article>
+        </div>
+
+        <!-- Row 2: Humans + AI Velocity & Real typurs LOC Chart -->
+        <div class="why-ai-grid">
+          <div class="why-ai-pillars">
+            <div class="why-ai-head">
+              <div class="why-card-eyebrow">Empirical Engineering Velocity</div>
+              <h3>Why both humans and AI move faster in PureScript</h3>
+            </div>
+            <div class="ai-pillar-grid">
+              <div class="ai-pillar">
+                <h4>Zero borrow-checker tax</h4>
+                <p>Pure, immutable ADTs let humans and coding agents restructure complex passes in minutes with no lifetime plumbing or data races, while native backends emit zero-GC machine code.</p>
+              </div>
+              <div class="ai-pillar">
+                <h4>Seconds-long parity loop</h4>
+                <p>Compile and test changes on JS in seconds before paying a single native LTO build, with byte-for-byte identical output across targets.</p>
+              </div>
+              <div class="ai-pillar">
+                <h4>3x to 7x smaller context</h4>
+                <p>Declarative algebraic types eliminate mechanical boilerplate, fitting far more real system logic inside both human working memory and LLM context windows.</p>
+              </div>
+              <div class="ai-pillar">
+                <h4>Clean separation of concerns</h4>
+                <p>Exhaustive type checking catches missing cases before codegen, while low-level unboxing and loop optimizations live <strong>once</strong> inside the backend compilers.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="why-loc-panel">
+            <div class="chart-card-head">
+              <div>
+                <div class="why-card-eyebrow">Real-World Codebase Surface (Core Compiler LOC)</div>
+                <h4>Same hard problem: a native TypeScript compiler core</h4>
+              </div>
+              <span class="chart-unit-badge">Lower is smaller &middot; Non-test LOC</span>
+            </div>
+            <div id="why-loc-chart" class="svg-chart-host" aria-label="Core compiler non-test LOC comparison: typurs PureScript 74,499 vs TypeScript 7 Go 244,211 vs tsrs Rust 459,748 vs ts-rust 545,538"></div>
+            <p class="chart-caption">
+              Measured on <a href="https://github.com/0x000000000000000000001/typurs"><code>typurs</code></a> (69,093 <code>.purs</code> + 5,406 <code>.rs</code> runtime FFI) compiled to native Rust via <code>purust</code>, compared with Microsoft's TypeScript 7 Go core (<code>tsgo</code>), Cloudflare/Oxc's <code>tsrs</code>, and <code>ts-rust</code> (excluding LSP/linter/tests).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Open Multi-Target Architecture & Interactive Benchmarks -->
+    <section id="architecture" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Open Compiler Ecosystem &middot; Interactive Pipeline &amp; Real Baselines</div>
+          <h2 class="section-title">One typed IR. Shared optimizer. Community-owned backends.</h2>
+          <p class="section-lead">
+            Official and self-hosted frontends feed a common typed CoreFn intermediate representation and Arista's <code>purescript-backend-optimizer</code>, letting every backend inherit the same functional optimizations. Click any stage below to trace how high-level PureScript lowers into flat target code.
+          </p>
+        </div>
+
+        <!-- Interactive 4-Stage Pipeline Diagram -->
+        <div class="arch-pipeline" id="arch-pipeline" role="tablist" aria-label="PureScript multi-target compiler stages">
+          <button type="button" class="arch-stage is-active" role="tab" aria-selected="true" data-arch-stage="0">
             <div class="arch-step">01 &middot; Source</div>
             <h3>Standard PureScript</h3>
             <p>Pure functions, ADTs, row polymorphism, typeclasses, and explicit effects.</p>
-          </div>
+          </button>
           <div class="arch-arrow" aria-hidden="true">&rarr;</div>
-          <div class="arch-stage">
+          <button type="button" class="arch-stage" role="tab" aria-selected="false" data-arch-stage="1">
             <div class="arch-step">02 &middot; Frontends</div>
             <h3><code>purs</code> &middot; <code>mu</code> &middot; <code>iris</code></h3>
             <p>Official Haskell compiler + LSP alongside fast self-hosted PureScript (<code>mu</code>) and Rust (<code>iris</code>) frontends.</p>
-          </div>
+          </button>
           <div class="arch-arrow" aria-hidden="true">&rarr;</div>
-          <div class="arch-stage">
+          <button type="button" class="arch-stage" role="tab" aria-selected="false" data-arch-stage="2">
             <div class="arch-step">03 &middot; Optimizer</div>
             <h3>Typed CoreFn + PBO</h3>
-            <p>Arista's <code>purescript-backend-optimizer</code>: inlining, deforestation, monomorphization, and fusion.</p>
-          </div>
+            <p>Arista's <code>purescript-backend-optimizer</code>: inlining, deforestation, monomorphization, and loop fusion.</p>
+          </button>
           <div class="arch-arrow" aria-hidden="true">&rarr;</div>
-          <div class="arch-stage is-targets">
+          <button type="button" class="arch-stage is-targets" role="tab" aria-selected="false" data-arch-stage="3">
             <div class="arch-step">04 &middot; Any Runtime</div>
             <h3>Official &amp; Community Targets</h3>
             <div class="arch-tier-list">
@@ -364,29 +629,45 @@
               </div>
               <div class="arch-tier">
                 <span class="target-badge is-active">Native &amp; GPU</span>
-                <span><code>purjs</code>, <code>purust</code>, <code>gopurs</code>, <code>pypurs</code>, <code>phpurs</code>, <code>purwgsl</code>, <code>octopurs</code></span>
+                <span><code>purjs</code>, <code>purust</code>, <code>gopurs</code>, <code>pypurs</code>, <code>phpurs</code>, <code>purwgsl</code></span>
               </div>
             </div>
-          </div>
+          </button>
         </div>
 
-        <!-- Empirical Performance Strip (polypurs) -->
-        <div class="bench-strip">
-          <div class="bench-metric">
-            <div class="bench-value">~1x hand-written JS</div>
-            <div class="bench-label"><code>purjs</code> eliminates FP abstraction overhead on V8 &amp; Bun while staying 100% Registry compatible.</div>
+        <!-- Synchronized Stage Lowering Inspector -->
+        <div class="arch-inspector" id="arch-inspector" aria-live="polite">
+          <div class="arch-inspector-bar">
+            <span class="arch-inspector-tag" id="arch-stage-tag">Stage 01 &middot; Declarative Source</span>
+            <span class="arch-inspector-note" id="arch-stage-note">Zero manual loops, zero mutability: just compositional PureScript combinators.</span>
           </div>
-          <div class="bench-metric">
-            <div class="bench-value">Native C/Rust/Go League</div>
-            <div class="bench-label"><code>purust</code> &amp; <code>gopurs</code> lower pure ADTs and loops into unboxed native machine code.</div>
+          <pre class="arch-inspector-code"><code id="arch-stage-code"></code></pre>
+        </div>
+
+        <!-- Interactive Formula-Colored SVG Benchmark Explorer (Real polypurs Baselines) -->
+        <div class="bench-explorer">
+          <div class="bench-explorer-head">
+            <div>
+              <div class="why-card-eyebrow">Empirical Baselines (Apple M4 Pro &middot; polypurs Suite)</div>
+              <h3 id="arch-bench-title">Cross-Runtime Core Suite (153 pure computational tests)</h3>
+            </div>
+            <div class="bench-tabs" id="arch-bench-tabs" role="tablist" aria-label="Choose benchmark suite">
+              <button type="button" class="bench-tab is-active" role="tab" aria-selected="true" data-bench-key="coreAll">Cross-Runtime Core</button>
+              <button type="button" class="bench-tab" role="tab" aria-selected="false" data-bench-key="coreJs">JavaScript Core</button>
+              <button type="button" class="bench-tab" role="tab" aria-selected="false" data-bench-key="apps">Real Applications</button>
+              <button type="button" class="bench-tab" role="tab" aria-selected="false" data-bench-key="compile">Frontend Compile</button>
+            </div>
           </div>
-          <div class="bench-metric">
-            <div class="bench-value">~107x GPU Speedup</div>
-            <div class="bench-label"><code>purwgsl</code> compiles pure PureScript kernels directly to Metal, Vulkan, DX12, and browser WebGPU.</div>
-          </div>
-          <div class="bench-metric">
-            <div class="bench-value">&lt; 1 s Incremental</div>
-            <div class="bench-label">Measured on real 2,700+ module apps (<code>b8x</code>) in the open <a href="https://github.com/0x000000000000000000001/polypurs">polypurs benchmark suite</a>.</div>
+
+          <div id="arch-bench-chart" class="svg-chart-host"></div>
+
+          <div class="bench-explorer-foot">
+            <span id="arch-bench-note">Log scale, lower is better. Partial coverage rows <code>(151/153)</code> are excluded from minimum color anchor.</span>
+            <div class="bench-quick-pills">
+              <span><strong>~107x</strong> WebGPU Particles vs JS (<code>purwgsl</code>)</span>
+              <span><strong>0.10 s</strong> Incremental on 2,711-mod <code>b8x</code> (<code>mu</code>)</span>
+              <a href="https://github.com/0x000000000000000000001/polypurs">Full polypurs suite &rarr;</a>
+            </div>
           </div>
         </div>
 
@@ -399,8 +680,8 @@
       </div>
     </section>
 
-    <!-- Section 4: Features & Type System -->
-    <section id="features" class="section section-alt">
+    <!-- Section 5: Features & Type System (Concrete Code + Compiler Guarantees) -->
+    <section id="features" class="section">
       <div class="container">
         <div class="section-header">
           <div class="section-kicker">Language &amp; Type System</div>
@@ -411,128 +692,244 @@
         </div>
 
         <div class="feature-grid">
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2" />
-                <line x1="12" y1="22" x2="12" y2="15.5" />
-                <polyline points="22 8.5 12 15.5 2 8.5" />
-              </svg>
+          <article class="card feature-card">
+            <div class="feature-card-top">
+              <div class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2" />
+                  <line x1="12" y1="22" x2="12" y2="15.5" />
+                  <polyline points="22 8.5 12 15.5 2 8.5" />
+                </svg>
+              </div>
+              <span class="guarantee-pill">Exhaustiveness checked</span>
             </div>
             <h3>Algebraic Data Types &amp; Pattern Matching</h3>
-            <p>Model domain states precisely and let the compiler verify exhaustiveness on every branch so invalid states become unrepresentable, from JS to Rust enums and WGSL switches.</p>
+            <p>Make invalid domain states unrepresentable. Add a variant and the compiler flags every unhandled match across JS, Rust enums, BEAM tuples, and WGSL switches.</p>
+            <pre class="mini-code"><code><span class="tk-k">data</span> <span class="tk-t">Order</span>
+  = <span class="tk-t">Draft</span> | <span class="tk-t">Paid</span> <span class="tk-t">Int</span> | <span class="tk-t">Shipped</span> <span class="tk-t">String</span>
+<span class="tk-c">-- Missing branch -&gt; PartialCase</span></code></pre>
+            <button type="button" class="card-try-link" data-try-preset="safety" data-try-target="js">Trigger PartialCase live &uarr;</button>
           </article>
 
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="4" width="18" height="6" rx="2" />
-                <rect x="3" y="14" width="18" height="6" rx="2" />
-              </svg>
+          <article class="card feature-card">
+            <div class="feature-card-top">
+              <div class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="6" rx="2" />
+                  <rect x="3" y="14" width="18" height="6" rx="2" />
+                </svg>
+              </div>
+              <span class="guarantee-pill">Zero null / undefined</span>
             </div>
             <h3>Row Polymorphism &amp; Extensible Records</h3>
-            <p>Compose lightweight structural records and open variants cleanly without boilerplate wrappers, with full type inference and zero null/undefined runtime surprises.</p>
+            <p>Compose lightweight structural records and open variants with full type inference and no wrapper classes or DTO ceremony.</p>
+            <pre class="mini-code"><code>greet <span class="tk-o">::</span> <span class="tk-k">forall</span> r.
+  { name <span class="tk-o">::</span> <span class="tk-t">String</span> <span class="tk-o">|</span> r } <span class="tk-o">-&gt;</span> <span class="tk-t">String</span>
+greet u = <span class="tk-s">"Hi, "</span> <span class="tk-o">&lt;&gt;</span> u.name</code></pre>
+            <button type="button" class="card-try-link" data-try-preset="try-records" data-try-target="go">See Row Poly in Go &uarr;</button>
           </article>
 
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M8 12h8" />
-                <path d="M12 8v8" />
-              </svg>
+          <article class="card feature-card">
+            <div class="feature-card-top">
+              <div class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M8 12h8" />
+                  <path d="M12 8v8" />
+                </svg>
+              </div>
+              <span class="guarantee-pill">Zero-cost monomorphization</span>
             </div>
             <h3>Higher-Kinded Types &amp; Clean Base Libraries</h3>
-            <p>Abstract cleanly over Functors, Monads, and Traversables with a principled Prelude, functional dependencies, coherent instances, and zero-cost monomorphization.</p>
+            <p>Abstract cleanly over <code>Functor</code>, <code>Monad</code>, and <code>Traversable</code> with a principled Prelude, functional dependencies, and coherent instances.</p>
+            <pre class="mini-code"><code><span class="tk-k">class</span> <span class="tk-t">Interpolate</span> a <span class="tk-k">where</span>
+  interpolate <span class="tk-o">::</span> a <span class="tk-o">-&gt;</span> <span class="tk-t">String</span>
+<span class="tk-c">-- Type-safe printf, 0 tags</span></code></pre>
+            <button type="button" class="card-try-link" data-try-preset="try-typeclasses" data-try-target="rust">Compile printf to Rust &uarr;</button>
           </article>
 
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="16 18 22 12 16 6" />
-                <polyline points="8 6 2 12 8 18" />
-              </svg>
+          <article class="card feature-card">
+            <div class="feature-card-top">
+              <div class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 18 22 12 16 6" />
+                  <polyline points="8 6 2 12 8 18" />
+                </svg>
+              </div>
+              <span class="guarantee-pill">Scoped mutation proof</span>
             </div>
-            <h3>Higher-Rank Polymorphism</h3>
-            <p>Encode safe local mutation (<code>ST</code>), scoped resources, lenses, and typed runtime boundaries directly in the type system with zero runtime overhead.</p>
+            <h3>Higher-Rank Polymorphism &amp; Safe <code>ST</code></h3>
+            <p>Use fast in-place mutable arrays locally inside a pure function: rank-2 types prove at compile time that no mutable reference can ever escape.</p>
+            <pre class="mini-code"><code>run <span class="tk-o">::</span> <span class="tk-k">forall</span> a. (<span class="tk-k">forall</span> r. <span class="tk-t">ST</span> r a) <span class="tk-o">-&gt;</span> a
+<span class="tk-c">-- Mutable loop inside, pure outside</span>
+<span class="tk-c">-- Leaking STRef r won't compile</span></code></pre>
           </article>
 
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 2v20" />
-                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-              </svg>
+          <article class="card feature-card">
+            <div class="feature-card-top">
+              <div class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2v20" />
+                  <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                </svg>
+              </div>
+              <span class="guarantee-pill">Thin native FFI</span>
             </div>
             <h3>Seamless FFI &amp; Ecosystem Reuse</h3>
-            <p>Wrap libraries from npm, crates.io, Go modules, OTP, PyPI, or Composer with tiny explicit foreign modules, or combine runtimes progressively via Strangler Fig migrations.</p>
+            <p>Wrap mature host libraries with a one-line typed foreign declaration, keeping pure logic portable across every runtime.</p>
+            <pre class="mini-code"><code><span class="tk-k">foreign import</span> sha256
+  <span class="tk-o">::</span> <span class="tk-t">String</span> <span class="tk-o">-&gt;</span> <span class="tk-t">String</span>
+<span class="tk-c">-- .js .rs .go .erl .py .php</span></code></pre>
           </article>
 
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-              </svg>
+          <article class="card feature-card">
+            <div class="feature-card-top">
+              <div class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                </svg>
+              </div>
+              <span class="guarantee-pill">LSP &amp; Pursuit</span>
             </div>
             <h3>Fast Rebuilds &amp; Great Tooling</h3>
-            <p>Incremental compilation, Spago package management, Pursuit type-signature search, and responsive IDE support via LSP in VS Code, Neovim, Emacs, and Helix.</p>
+            <p>Incremental compilation, Spago package management, Pursuit type-signature search, and instant IDE hover types in VS Code, Neovim, Emacs, and Helix.</p>
+            <div class="lsp-mock" aria-label="IDE hover type preview">
+              <div class="lsp-tooltip">
+                <span class="lsp-tt-badge">purs IDE</span>
+                <code>area <span class="tk-o">::</span> <span class="tk-t">Shape</span> <span class="tk-o">-&gt;</span> <span class="tk-t">Number</span></code>
+              </div>
+              <div class="lsp-line">
+                <code>total = <span class="lsp-underline">area</span> (Circle 3.0)</code>
+              </div>
+            </div>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- Section 5: Install & Tooling -->
-    <section id="install" class="section">
+    <!-- Section 6: Install & Tooling (Tabbed Quickstart) -->
+    <section id="install" class="section section-alt">
       <div class="container">
         <div class="section-header">
           <div class="section-kicker">Get Started in Seconds</div>
-          <h2 class="section-title">Install the compiler &amp; Spago.</h2>
+          <h2 class="section-title">Install the compiler &amp; pick your runtime.</h2>
           <p class="section-lead">
-            Start immediately with the official PureScript compiler and Spago, then plug in any community backend whenever your project needs native speed, BEAM concurrency, Desktop/Mobile packaging, or GPU shaders.
+            Start with the official PureScript compiler and Spago, then plug in any community backend whenever your project needs V8-speed JS, BEAM/OTP concurrency, native Rust/Go binaries, or WebGPU shaders.
           </p>
         </div>
 
-        <div class="install-grid">
-          <div class="install-card">
-            <h3>Official Compiler + Spago (npm)</h3>
-            <p>The standard way to install the official <code>purs</code> compiler, LSP support, and Spago package manager (requires Node.js).</p>
-
-            <div class="cmd-box">
-              <code><span class="cmd-prompt">$</span>npm install -g purescript spago</code>
-              <button type="button" class="copy-btn" data-copy="npm install -g purescript spago">Copy</button>
+        <div class="install-layout">
+          <div class="install-tabbed-card">
+            <div class="install-tabs" id="install-tabs" role="tablist" aria-label="Choose installation target">
+              <button type="button" class="install-tab is-active" role="tab" aria-selected="true" data-install-tab="official">Official (Spago)</button>
+              <button type="button" class="install-tab" role="tab" aria-selected="false" data-install-tab="purjs">Fast JS (purjs)</button>
+              <button type="button" class="install-tab" role="tab" aria-selected="false" data-install-tab="beam">Erlang / BEAM</button>
+              <button type="button" class="install-tab" role="tab" aria-selected="false" data-install-tab="native">Native (Rust / Go)</button>
+              <button type="button" class="install-tab" role="tab" aria-selected="false" data-install-tab="gpu">WebGPU (purwgsl)</button>
             </div>
 
-            <div class="cmd-box">
-              <code><span class="cmd-prompt">$</span>mkdir my-project &amp;&amp; cd my-project &amp;&amp; spago init &amp;&amp; spago run</code>
-              <button type="button" class="copy-btn" data-copy="mkdir my-project && cd my-project && spago init && spago run">Copy</button>
+            <div class="install-pane" data-install-pane="official">
+              <p class="install-pane-desc">The official PureScript compiler (<code>purs</code>), LSP server, and Spago package manager via npm (requires Node.js).</p>
+              <div class="cmd-box">
+                <code><span class="cmd-prompt">$</span>npm install -g purescript spago</code>
+                <button type="button" class="copy-btn" data-copy="npm install -g purescript spago">Copy</button>
+              </div>
+              <div class="cmd-box">
+                <code><span class="cmd-prompt">$</span>mkdir my-app &amp;&amp; cd my-app &amp;&amp; spago init &amp;&amp; spago run</code>
+                <button type="button" class="copy-btn" data-copy="mkdir my-app && cd my-app && spago init && spago run">Copy</button>
+              </div>
+              <div class="inline-links">
+                <a href="https://github.com/purescript/spago/blob/master/README.md">Spago documentation &rarr;</a>
+                <a href="https://github.com/purescript/documentation/blob/master/guides/Getting-Started.md">Getting Started Guide &rarr;</a>
+              </div>
             </div>
 
-            <div class="inline-links">
-              <a href="https://github.com/purescript/spago/blob/master/README.md">Spago documentation &rarr;</a>
-              <a href="https://github.com/purescript/documentation/blob/master/guides/Getting-Started.md">Getting Started Guide &rarr;</a>
+            <div class="install-pane" data-install-pane="purjs" hidden>
+              <p class="install-pane-desc">Optimizing ES2022+ JavaScript backend powered by <code>purescript-backend-optimizer</code> and <code>mu</code>, matching hand-written imperative JS on V8 and Bun.</p>
+              <div class="cmd-box">
+                <code><span class="cmd-prompt">$</span>git clone https://github.com/0x000000000000000000001/purjs.git &amp;&amp; cd purjs</code>
+                <button type="button" class="copy-btn" data-copy="git clone https://github.com/0x000000000000000000001/purjs.git && cd purjs">Copy</button>
+              </div>
+              <div class="cmd-box">
+                <code><span class="cmd-prompt">$</span>purjs --main Main --out dist/app.mjs</code>
+                <button type="button" class="copy-btn" data-copy="purjs --main Main --out dist/app.mjs">Copy</button>
+              </div>
+              <div class="inline-links">
+                <a href="https://github.com/0x000000000000000000001/purjs">purjs repository &rarr;</a>
+                <a href="https://github.com/aristanetworks/purescript-backend-optimizer">Arista backend-es / PBO &rarr;</a>
+              </div>
+            </div>
+
+            <div class="install-pane" data-install-pane="beam" hidden>
+              <p class="install-pane-desc">Production-proven Erlang/BEAM backends powering strongly-typed OTP supervision trees, gen_servers, and distributed services.</p>
+              <div class="cmd-box">
+                <code><span class="cmd-prompt">$</span>git clone https://github.com/id3as/purescript-backend-erl.git</code>
+                <button type="button" class="copy-btn" data-copy="git clone https://github.com/id3as/purescript-backend-erl.git">Copy</button>
+              </div>
+              <div class="cmd-box">
+                <code><span class="cmd-prompt">$</span>spago build &amp;&amp; purescript-backend-erl</code>
+                <button type="button" class="copy-btn" data-copy="spago build && purescript-backend-erl">Copy</button>
+              </div>
+              <div class="inline-links">
+                <a href="https://github.com/id3as/purescript-backend-erl">id3as purescript-backend-erl &rarr;</a>
+                <a href="https://github.com/purerl/purerl">purerl (BEAM) &rarr;</a>
+              </div>
+            </div>
+
+            <div class="install-pane" data-install-pane="native" hidden>
+              <p class="install-pane-desc">Compile idiomatic PureScript straight to zero-GC native Rust binaries or embeddable Tauri 2 crates (<code>purust --lib</code>), or fast-compiling Go packages (<code>gopurs</code>).</p>
+              <div class="cmd-box">
+                <code><span class="cmd-prompt">$</span>purust --main Main --out target-rs/ &amp;&amp; cargo build --release</code>
+                <button type="button" class="copy-btn" data-copy="purust --main Main --out target-rs/ && cargo build --release">Copy</button>
+              </div>
+              <div class="cmd-box">
+                <code><span class="cmd-prompt">$</span>gopurs --main Main --out target-go/ &amp;&amp; go build ./...</code>
+                <button type="button" class="copy-btn" data-copy="gopurs --main Main --out target-go/ && go build ./...">Copy</button>
+              </div>
+              <div class="inline-links">
+                <a href="https://github.com/0x000000000000000000001/purust">purust (Rust) &rarr;</a>
+                <a href="https://github.com/0x000000000000000000001/gopurs">gopurs (Go) &rarr;</a>
+                <a href="https://github.com/0x000000000000000000001/pypurs">pypurs (Python) &rarr;</a>
+                <a href="https://github.com/0x000000000000000000001/phpurs">phpurs (PHP) &rarr;</a>
+              </div>
+            </div>
+
+            <div class="install-pane" data-install-pane="gpu" hidden>
+              <p class="install-pane-desc">Compile pure PureScript compute, vertex, and fragment shaders directly to WebGPU WGSL plus W3C-aligned <code>.layout.js</code> host bindings.</p>
+              <div class="cmd-box">
+                <code><span class="cmd-prompt">$</span>git clone https://github.com/0x000000000000000000001/purwgsl.git</code>
+                <button type="button" class="copy-btn" data-copy="git clone https://github.com/0x000000000000000000001/purwgsl.git">Copy</button>
+              </div>
+              <div class="cmd-box">
+                <code><span class="cmd-prompt">$</span>purwgsl --strict --main PrismHero --fragment shadePixel --out prism.wgsl</code>
+                <button type="button" class="copy-btn" data-copy="purwgsl --strict --main PrismHero --fragment shadePixel --out prism.wgsl">Copy</button>
+              </div>
+              <div class="inline-links">
+                <a href="https://github.com/0x000000000000000000001/purwgsl">purwgsl repository &rarr;</a>
+                <a href="https://0x000000000000000000001.github.io/purwgsl/">15+ Live WebGPU Demos &rarr;</a>
+              </div>
             </div>
           </div>
 
-          <div class="install-card">
-            <h3>Binaries, LSP &amp; Community Toolchains</h3>
+          <aside class="install-side-card">
+            <h3>Binaries &amp; Editor LSP</h3>
             <p>
-              Precompiled standalone <code>purs</code> releases are published for macOS, Linux, and Windows, with first-class LSP plugins for VS Code, Neovim, Emacs, and Helix.
+              Standalone precompiled <code>purs</code> binaries ship for macOS, Linux, and Windows, alongside first-class LSP plugins for VS Code, Neovim, Emacs, and Helix.
             </p>
-            <p>
-              Ready to explore community backends? Plug into Erlang/BEAM (<a href="https://github.com/id3as/purescript-backend-erl">purescript-backend-erl</a> / <a href="https://github.com/purerl/purerl">purerl</a>), zero-GHC ES2022+ JS (<a href="https://github.com/0x000000000000000000001/purjs">purjs</a>), WebGPU (<a href="https://github.com/0x000000000000000000001/purwgsl">purwgsl</a>), or multi-tier Desktop &amp; Server apps (<a href="https://github.com/0x000000000000000000001/octopurs">octopurs</a>).
-            </p>
-
+            <div class="editor-pills">
+              <span>VS Code</span><span>Neovim</span><span>Helix</span><span>Emacs</span>
+            </div>
             <div class="inline-links">
               <a href="https://github.com/purescript/purescript/releases">Official binaries &rarr;</a>
-              <a href="https://github.com/purescript/documentation/blob/master/ecosystem/Editor-and-tool-support.md">Editor &amp; LSP plugins &rarr;</a>
+              <a href="https://github.com/purescript/documentation/blob/master/ecosystem/Editor-and-tool-support.md">Editor &amp; LSP guide &rarr;</a>
             </div>
-          </div>
+          </aside>
         </div>
       </div>
     </section>
 
-    <!-- Section 6: Learn & Community -->
-    <section id="learn" class="section section-alt">
+    <!-- Section 7: Learn & Community -->
+    <section id="learn" class="section">
       <div class="container">
         <div class="section-header">
           <div class="section-kicker">Ecosystem &amp; Community</div>
@@ -600,7 +997,7 @@
         <div class="colophon-grid">
           <div class="colophon-item">
             <strong>Frontend in this tab</strong>
-            <span><code>mu</code> (written in PureScript, compiled to browser ESM by <code>purjs --bundle-only</code>) + 214 precompiled stdlib/Purwgsl/Octo interfaces.</span>
+            <span><code>mu</code> (written in PureScript, compiled to browser ESM by <code>purjs --bundle-only</code>) + 259 precompiled stdlib, Purwgsl, and TryPureScript interfaces.</span>
           </div>
           <div class="colophon-item">
             <strong>Optimizer &amp; 8 target compilers</strong>

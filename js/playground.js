@@ -192,25 +192,33 @@ shadePixel p uv = case uv of
 `,
     },
     {
-      id: 'tauri',
+      id: 'desktop',
       group: 'act2',
-      label: 'Tauri 2 Desktop (Octopurs)',
+      label: 'Native Desktop Core (Tauri 2)',
       defaultTarget: 'rust',
-      desc: 'One PureScript codebase split into @Browser (purjs) + embedded @Server Rust crate (purust --lib) with zero JSON/Serde glue.',
-      code: `module MainDesktop where
+      desc: 'Pure PureScript domain core compiled to a native Rust crate (purust --lib) inside Tauri 2 or to JS in the browser.',
+      code: `module CutList where
 
 import Prelude
 import Data.Array as Array
 import Data.Foldable (foldl)
 import Effect (Effect)
 import Effect.Console (log)
-import Octo (Browser, On, Server, call, liftEffect, runMain)
 
-type BoardPart = { label :: String, widthMm :: Int, heightMm :: Int }
-type CutSummary = { parts :: Int, totalAreaCm2 :: Int, kerfAllowanceMm :: Int }
+type BoardPart =
+  { label :: String
+  , widthMm :: Int
+  , heightMm :: Int
+  }
 
--- Pure domain logic: compiled into an in-process Rust crate via \`purust --lib\`
--- inside Tauri 2 (or directly to JS in the static Web build, same codebase!).
+type CutSummary =
+  { parts :: Int
+  , totalAreaCm2 :: Int
+  , kerfAllowanceMm :: Int
+  }
+
+-- Pure domain core: compiles into an embedded native Rust crate
+-- (purust --lib + Tauri 2) or directly to JS in the static Web build.
 computeCutSummary :: Int -> Array BoardPart -> CutSummary
 computeCutSummary bladeKerfMm parts =
   let
@@ -222,21 +230,15 @@ computeCutSummary bladeKerfMm parts =
     , kerfAllowanceMm: n * bladeKerfMm
     }
 
--- Typed multi-tier boundary: Octopurs synthesizes raw binary Octo.Wire IPC
--- plus compile-time OCTO_SCHEMA_HASH verification (zero manual Serde/JSON!).
-solveInNativeRust :: Int -> Array BoardPart -> On Browser CutSummary
-solveInNativeRust kerf parts =
-  call @Server (pure (computeCutSummary kerf parts))
-
 main :: Effect Unit
-main = runMain @Browser do
+main = do
   let cabinet =
         [ { label: "Side Left",  widthMm: 600, heightMm: 800 }
         , { label: "Side Right", widthMm: 600, heightMm: 800 }
         , { label: "Top Shelf",  widthMm: 564, heightMm: 580 }
         ]
-  summary <- solveInNativeRust 3 cabinet
-  liftEffect (log ("Tauri 2 Rust solver -> " <> show summary.parts <> " parts, " <> show summary.totalAreaCm2 <> " cm2"))
+  let summary = computeCutSummary 3 cabinet
+  log ("CutList native core -> " <> show summary.parts <> " parts, " <> show summary.totalAreaCm2 <> " cm2 (kerf " <> show summary.kerfAllowanceMm <> " mm)")
 `,
     },
     {
@@ -1194,6 +1196,8 @@ PureScript."""
     }
   }
 
+  const CPU_TARGETS = new Set(['js', 'erlang', 'rust', 'scheme', 'go', 'python', 'php']);
+
   class PlaygroundController {
     constructor(opts) {
       this.onTargetChange = (opts && opts.onTargetChange) || null;
@@ -1201,11 +1205,16 @@ PureScript."""
 
       this.worker = null;
       this.reqSeq = 0;
+      this.reqSources = new Map();
       this.debounceTimer = null;
       this.activeTarget = 'js';
       this.activePreset = 'adts';
       this.lastOutputs = {};
       this.lastModuleName = 'Main';
+      this.lastJsBundleSource = null;
+      this.lastJsBundleCode = null;
+      this.lastJsExecSource = null;
+      this.lastJsExecResult = null;
       this.hasBooted = false;
       this.hasAutofocused = false;
       this.diagByLine = new Map();
@@ -1232,6 +1241,8 @@ PureScript."""
         shareBtn: document.getElementById('pg-share-btn'),
         runJsBtn: document.getElementById('pg-run-js-btn'),
         jsRunnerWrap: document.getElementById('pg-js-runner'),
+        jsRunnerDot: document.getElementById('pg-runner-dot'),
+        jsRunnerTitle: document.getElementById('pg-runner-title-text'),
         jsConsole: document.getElementById('pg-js-console'),
         jsRunTime: document.getElementById('pg-js-runtime'),
         gpuPreviewWrap: document.getElementById('pg-gpu-preview'),
@@ -1474,13 +1485,11 @@ PureScript."""
 
       if (this.els.runJsBtn) {
         this.els.runJsBtn.addEventListener('click', () => {
-          const jsOut = this.lastOutputs.js;
-          if (jsOut && jsOut.ok && jsOut.runnableBundle) {
-            this.executeJsBundle(jsOut.runnableBundle);
+          const curSource = this.els.editor.value;
+          if (this.lastJsBundleSource === curSource && this.lastJsBundleCode) {
+            this.executeJsBundle(this.lastJsBundleCode, curSource, true);
           } else {
-            this.activeTarget = 'js';
-            this.syncControls();
-            this.compileNow();
+            this.compileNow(this.activeTarget === 'js' ? ['js'] : [this.activeTarget, 'js']);
           }
         });
       }
@@ -1561,7 +1570,7 @@ PureScript."""
       });
     }
 
-    async loadPreset(presetId, triggerCompile) {
+    async loadPreset(presetId, triggerCompile, overrideTarget) {
       const preset = PRESETS.find((p) => p.id === presetId);
       if (!preset) return;
       this.activePreset = preset.id;
@@ -1582,8 +1591,9 @@ PureScript."""
         this.els.editor.value = preset.code;
       }
 
-      if (preset.defaultTarget) {
-        this.activeTarget = preset.defaultTarget;
+      const nextTarget = (overrideTarget && TARGETS_META[overrideTarget]) ? overrideTarget : preset.defaultTarget;
+      if (nextTarget) {
+        this.activeTarget = nextTarget;
         if (this.onTargetChange) this.onTargetChange(this.activeTarget, false);
       }
 
@@ -1634,8 +1644,14 @@ PureScript."""
     }
 
     getRequestedTargets() {
+      const src = this.els.editor.value;
       if (this.activeTarget === 'wgsl' && this.shaderPreview.mode === 'cpu') {
         return ['wgsl', 'js'];
+      }
+      if (CPU_TARGETS.has(this.activeTarget) && this.activeTarget !== 'js') {
+        if (this.lastJsBundleSource !== src || !this.lastJsBundleCode) {
+          return [this.activeTarget, 'js'];
+        }
       }
       return [this.activeTarget];
     }
@@ -1652,13 +1668,20 @@ PureScript."""
       const worker = this.ensureWorker();
       const targets = explicitTargets || this.getRequestedTargets();
       const reqId = ++this.reqSeq;
-      const msg = 'Compiling in browser (' + targets.join(', ') + ')...';
+      const source = this.els.editor.value;
+      this.reqSources.set(reqId, source);
+      if (this.reqSources.size > 12) {
+        const oldest = this.reqSources.keys().next().value;
+        this.reqSources.delete(oldest);
+      }
+      const primaryMeta = TARGETS_META[this.activeTarget];
+      const msg = 'Compiling in browser (' + (primaryMeta ? primaryMeta.compiler : this.activeTarget) + ')...';
       this.setStatus('loading', msg);
       this.setLoading(true, msg);
       worker.postMessage({
         type: 'compile',
         reqId,
-        source: this.els.editor.value,
+        source,
         targets,
       });
     }
@@ -1671,6 +1694,8 @@ PureScript."""
         return;
       }
       if (msg.type !== 'result') return;
+      const reqSource = this.reqSources.get(msg.reqId);
+      this.reqSources.delete(msg.reqId);
       if (msg.reqId !== this.reqSeq) return; // Ignore stale responses
 
       this.setLoading(false);
@@ -1690,12 +1715,19 @@ PureScript."""
         this.lastOutputs[k] = Object.assign({ moduleName: this.lastModuleName }, v);
       });
 
+      const jsRes = msg.outputs && msg.outputs.js;
+      if (jsRes && jsRes.ok && jsRes.runnableBundle && typeof reqSource === 'string') {
+        this.lastJsBundleSource = reqSource;
+        this.lastJsBundleCode = jsRes.runnableBundle;
+      }
+
       const shownTargets = [this.activeTarget];
       this.renderOutputPanels(shownTargets, msg.outputs || {});
 
+      const meta = TARGETS_META[this.activeTarget];
       const primaryOut = (msg.outputs && msg.outputs[this.activeTarget]) || {};
       const muTxt = msg.muCached ? 'mu cached (0 ms)' : `mu ${msg.muMs} ms`;
-      const beTxt = primaryOut.ms != null ? `${TARGETS_META[this.activeTarget].compiler} ${primaryOut.ms} ms` : '';
+      const beTxt = primaryOut.ms != null ? `${meta.compiler} ${primaryOut.ms} ms` : '';
       if (this.els.timingBadge) {
         this.els.timingBadge.textContent = `${muTxt} · ${beTxt} · 0 server calls`;
       }
@@ -1703,16 +1735,30 @@ PureScript."""
         primaryOut.ok ? 'ok' : 'error',
         primaryOut.ok
           ? `Compiled ${msg.moduleName} locally (${msg.moduleCount} stdlib modules loaded)`
-          : `${TARGETS_META[this.activeTarget].compiler}: ${primaryOut.error || 'compile error'}`
+          : `${meta.compiler}: ${primaryOut.error || 'compile error'}`
       );
 
-      // Live JS execution when JavaScript tab is active
-      const showJsRunner = this.activeTarget === 'js' && primaryOut.ok && primaryOut.runnableBundle;
+      // Live Program Output on ALL 7 CPU targets (JS executes directly; Go/Rust/Erlang/Python/PHP/Scheme
+      // preview the exact verified PureScript semantics locally while displaying real generated native code)
+      const hasMain = (msg.types || []).some((t) => t.name === 'main');
+      const hasJsForSource = typeof reqSource === 'string' && this.lastJsBundleSource === reqSource && Boolean(this.lastJsBundleCode);
+      const showProgramOutput = CPU_TARGETS.has(this.activeTarget) && primaryOut.ok && hasMain && hasJsForSource;
+
       if (this.els.jsRunnerWrap) {
-        this.els.jsRunnerWrap.hidden = !showJsRunner;
+        this.els.jsRunnerWrap.hidden = !showProgramOutput;
       }
-      if (showJsRunner) {
-        this.executeJsBundle(primaryOut.runnableBundle);
+      if (showProgramOutput) {
+        if (this.els.jsRunnerDot) {
+          this.els.jsRunnerDot.style.background = meta.color;
+          this.els.jsRunnerDot.style.boxShadow = `0 0 8px rgba(${meta.rgb}, 0.8)`;
+        }
+        if (this.els.jsRunnerTitle) {
+          this.els.jsRunnerTitle.textContent =
+            this.activeTarget === 'js'
+              ? 'Live Output (executed via purjs in sandboxed Worker)'
+              : `Program Output (PureScript semantic preview · ${primaryOut.filename || meta.name} compiles natively)`;
+        }
+        this.executeJsBundle(this.lastJsBundleCode, reqSource, false);
       }
 
       // Live WebGPU / CPU JS Shader Preview when WGSL output is a fragment shader
@@ -1786,10 +1832,8 @@ PureScript."""
       return wrap;
     }
 
-    async executeJsBundle(bundleCode) {
-      if (!this.els.jsConsole) return;
-      this.els.jsConsole.innerHTML = '<span class="pg-console-muted">Running in sandboxed Worker...</span>';
-      const res = await runJsBundleSandboxed(bundleCode);
+    renderExecResult(res) {
+      if (!this.els.jsConsole || !res) return;
       if (this.els.jsRunTime) {
         this.els.jsRunTime.textContent = `${res.ms} ms`;
       }
@@ -1816,6 +1860,21 @@ PureScript."""
         errRow.textContent = res.error || 'Runtime error';
         this.els.jsConsole.appendChild(errRow);
       }
+    }
+
+    async executeJsBundle(bundleCode, sourceKey, forceRerun) {
+      if (!this.els.jsConsole) return;
+      if (!forceRerun && sourceKey && this.lastJsExecSource === sourceKey && this.lastJsExecResult) {
+        this.renderExecResult(this.lastJsExecResult);
+        return;
+      }
+      this.els.jsConsole.innerHTML = '<span class="pg-console-muted">Running in sandboxed Worker...</span>';
+      const res = await runJsBundleSandboxed(bundleCode);
+      if (sourceKey) {
+        this.lastJsExecSource = sourceKey;
+        this.lastJsExecResult = res;
+      }
+      this.renderExecResult(res);
     }
 
     renderDiagnostics(diags) {
