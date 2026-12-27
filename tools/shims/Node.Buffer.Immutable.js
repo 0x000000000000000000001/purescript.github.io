@@ -1,0 +1,20 @@
+// Browser inert stub (dead at runtime in playground)
+export const showImpl = () => { throw new Error("Node API unavailable in browser"); };
+export const eqImpl = () => { throw new Error("Node API unavailable in browser"); };
+export const compareImpl = () => { throw new Error("Node API unavailable in browser"); };
+export const comparePartsImpl = () => { throw new Error("Node API unavailable in browser"); };
+export const alloc = () => { throw new Error("Node API unavailable in browser"); };
+export const fromArray = () => { throw new Error("Node API unavailable in browser"); };
+export const size = () => { throw new Error("Node API unavailable in browser"); };
+export const toArray = () => { throw new Error("Node API unavailable in browser"); };
+export const toArrayBuffer = () => { throw new Error("Node API unavailable in browser"); };
+export const fromArrayBuffer = () => { throw new Error("Node API unavailable in browser"); };
+export const fromStringImpl = () => { throw new Error("Node API unavailable in browser"); };
+export const readImpl = () => { throw new Error("Node API unavailable in browser"); };
+export const readStringImpl = () => { throw new Error("Node API unavailable in browser"); };
+export const getAtOffsetImpl = () => { throw new Error("Node API unavailable in browser"); };
+export const toStringImpl = () => { throw new Error("Node API unavailable in browser"); };
+export const toStringSubImpl = () => { throw new Error("Node API unavailable in browser"); };
+export const sliceImpl = () => { throw new Error("Node API unavailable in browser"); };
+export const concat = () => { throw new Error("Node API unavailable in browser"); };
+export const concatToLength = () => { throw new Error("Node API unavailable in browser"); };

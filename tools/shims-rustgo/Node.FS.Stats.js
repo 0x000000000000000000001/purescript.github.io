@@ -1,0 +1,27 @@
+// Browser-safe shim for Node.FS.Stats (zero util import)
+export const showStatsObj = (s) => String(s);
+export const isBlockDeviceImpl = (s) => Boolean(s && s.isBlockDevice && s.isBlockDevice());
+export const isCharacterDeviceImpl = (s) => Boolean(s && s.isCharacterDevice && s.isCharacterDevice());
+export const isDirectoryImpl = (s) => Boolean(s && s.isDirectory && s.isDirectory());
+export const isFIFOImpl = (s) => Boolean(s && s.isFIFO && s.isFIFO());
+export const isFileImpl = (s) => Boolean(s && s.isFile && s.isFile());
+export const isSocketImpl = (s) => Boolean(s && s.isSocket && s.isSocket());
+export const isSymbolicLinkImpl = (s) => Boolean(s && s.isSymbolicLink && s.isSymbolicLink());
+export const devImpl = (s) => (s ? s.dev : 0);
+export const inodeImpl = (s) => (s ? s.ino : 0);
+export const modeImpl = (s) => (s ? s.mode : 0);
+export const nlinkImpl = (s) => (s ? s.nlink : 0);
+export const uidImpl = (s) => (s ? s.uid : 0);
+export const gidImpl = (s) => (s ? s.gid : 0);
+export const rdevImpl = (s) => (s ? s.rdev : 0);
+export const sizeImpl = (s) => (s ? s.size : 0);
+export const blkSizeImpl = (s) => (s ? s.blkSize : 0);
+export const blocksImpl = (s) => (s ? s.blocks : 0);
+export const accessedTimeMsImpl = (s) => (s ? s.atimeMs : 0);
+export const modifiedTimeMsImpl = (s) => (s ? s.mtimeMs : 0);
+export const statusChangedTimeMsImpl = (s) => (s ? s.ctimeMs : 0);
+export const birthtimeMsImpl = (s) => (s ? s.birthtimeMs : 0);
+export const accessedTimeImpl = (s) => (s ? s.atime : new Date(0));
+export const modifiedTimeImpl = (s) => (s ? s.mtime : new Date(0));
+export const statusChangedTimeImpl = (s) => (s ? s.ctime : new Date(0));
+export const birthTimeImpl = (s) => (s ? s.birthtime : new Date(0));
