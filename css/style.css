@@ -1104,24 +1104,32 @@ a:hover {
 .pg-toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+}
+
+.pg-presets-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 560px;
 }
 
 .pg-presets-wrap {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
 
 .pg-label {
   font-family: var(--font-mono);
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-dim);
+  min-width: 108px;
 }
 
 .pg-presets {
@@ -1756,8 +1764,71 @@ a:hover {
   line-height: 1.65;
   color: #e2e8f0;
   min-height: 68px;
-  max-height: 165px;
+  max-height: 280px;
   overflow-y: auto;
+}
+
+.pg-tryps-html {
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: #e2e8f0;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pg-tryps-html:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.pg-tryps-html h1 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: #ffffff;
+}
+
+.pg-tryps-html h2 {
+  margin: 12px 0 6px;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  color: var(--accent);
+}
+
+.pg-tryps-html p {
+  margin: 0 0 8px;
+  color: #cbd5e1;
+}
+
+.pg-tryps-html ul {
+  margin: 4px 0 10px;
+  padding-left: 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 4px 16px;
+}
+
+.pg-tryps-html a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.pg-tryps-html code {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+}
+
+.pg-tryps-html .tryps-indent {
+  padding-left: 14px;
 }
 
 .pg-log-line {

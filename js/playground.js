@@ -98,9 +98,11 @@
   };
 
   const PRESETS = [
+    // Act II showcase examples
     {
       id: 'adts',
-      label: 'ADTs & Row Polymorphism',
+      group: 'act2',
+      label: 'ADTs & Row Poly',
       defaultTarget: 'js',
       desc: 'One PureScript module compiled live across JS, Rust, Go, Erlang, Python, PHP, Scheme, and WGSL.',
       code: `module Main where
@@ -132,48 +134,8 @@ main = do
 `,
     },
     {
-      id: 'fusion',
-      label: 'Typeclasses & Pipelines',
-      defaultTarget: 'rust',
-      desc: 'Monomorphized typeclasses, Maybe/Array transforms, and zero-allocation lowering via PBO.',
-      code: `module Main where
-
-import Prelude
-import Data.Array as Array
-import Data.Foldable (foldl)
-import Data.Maybe (fromMaybe)
-import Effect (Effect)
-import Effect.Console (log)
-
-class Metric a where
-  score :: a -> Int
-
-data Task
-  = Quick Int
-  | Milestone Int Int
-
-instance Metric Task where
-  score = case _ of
-    Quick pts -> pts
-    Milestone pts bonus -> pts * 2 + bonus
-
-totalPriority :: Array Task -> Int
-totalPriority tasks =
-  foldl (+) 0 (Array.filter (_ > 10) (map score tasks))
-
-bestScore :: Array Task -> Int
-bestScore tasks =
-  fromMaybe 0 (Array.head (Array.reverse (Array.sort (map score tasks))))
-
-main :: Effect Unit
-main = do
-  let sprint = [ Quick 8, Quick 14, Milestone 9 5, Milestone 12 4 ]
-  log ("Priority sum = " <> show (totalPriority sprint))
-  log ("Peak score   = " <> show (bestScore sprint))
-`,
-    },
-    {
       id: 'gpu',
+      group: 'act2',
       label: 'Live GPU Shader (purwgsl)',
       defaultTarget: 'wgsl',
       desc: 'Edit pure PureScript below: compiles live to WebGPU WGSL and runs side-by-side on GPU or CPU JS.',
@@ -231,6 +193,7 @@ shadePixel p uv = case uv of
     },
     {
       id: 'tauri',
+      group: 'act2',
       label: 'Tauri 2 Desktop (Octopurs)',
       defaultTarget: 'rust',
       desc: 'One PureScript codebase split into @Browser (purjs) + embedded @Server Rust crate (purust --lib) with zero JSON/Serde glue.',
@@ -278,7 +241,8 @@ main = runMain @Browser do
     },
     {
       id: 'safety',
-      label: 'Type Safety (Try Breaking It)',
+      group: 'act2',
+      label: 'Type Safety Live',
       defaultTarget: 'erlang',
       desc: 'Real mu typechecker & exhaustivity checks in milliseconds. Uncomment a line below to see live errors.',
       code: `module Main where
@@ -299,7 +263,7 @@ describeOrder = case _ of
   Shipped tracking -> "In transit: " <> tracking
   -- Try deleting the \`Shipped\` branch above: mu catches PartialCase immediately!
 
--- Try uncommenting the line below to trigger a real TypesDoNotUnify error:
+-- Try uncommenting the lines below to trigger a real TypesDoNotUnify error:
 -- broken :: Int
 -- broken = "not an integer"
 
@@ -312,11 +276,397 @@ main = do
     },
     {
       id: 'hero',
+      group: 'act2',
       label: 'Edit Hero Prism Live!',
       defaultTarget: 'wgsl',
       desc: 'Loads the actual hero/PrismHero.purs powering the top of this page. Edit it and click "Apply to Hero"!',
       fetchUrl: 'hero/PrismHero.purs',
       code: '-- Loading hero/PrismHero.purs...\n',
+    },
+
+    // Official try.purescript.org examples (verbatim, running with zero server across all backends!)
+    {
+      id: 'try-main',
+      group: 'official',
+      officialFile: 'Main.purs',
+      label: 'Welcome',
+      defaultTarget: 'js',
+      desc: 'Official try.purescript.org welcome page rendered live via TryPureScript DOM DSL (and compilable to Rust, Go, Erlang, Python, PHP, Scheme).',
+      code: `module Main where
+
+import Prelude
+
+import Data.Foldable (fold)
+import Effect (Effect)
+import TryPureScript (h1, h2, p, text, list, indent, link, render, code)
+
+main :: Effect Unit
+main =
+  render $ fold
+    [ h1 (text "Try PureScript!")
+    , p (text "Try out the examples below, or create your own!")
+    , h2 (text "Examples")
+    , list (map fromExample examples)
+    , h2 (text "Share Your Code")
+    , p (text "The contents of the text editor are stored in the URL. To share your code you can simply copy the URL.")
+    , p (text "Additionally, a PureScript file can be loaded from GitHub from a gist or a repository. To share code using a gist, include the gist ID in the URL as follows:")
+    , indent (p (code (text "  ?gist=<gist id>")))
+    , p (fold
+        [ text "The gist should contain PureScript module named "
+        , code (text "Main")
+        , text " in a file named "
+        , code (text "Main.purs")
+        , text " containing your PureScript code."
+        ])
+    , p (text "To share code from a repository, include the path to the source file as follows:")
+    , indent (p (code (text "  ?github=/<owner>/<repo>/<branch or tag>/<file>.purs")))
+    ]
+  where
+  fromExample { title, source } =
+    link ("https://github.com/purescript/trypurescript/master/client/examples/" <> source) (text title)
+
+  examples =
+    [ { title: "Algebraic Data Types", source: "ADTs.purs" }
+    , { title: "Loops", source: "Loops.purs" }
+    , { title: "Operators", source: "Operators.purs" }
+    , { title: "Records", source: "Records.purs" }
+    , { title: "Recursion", source: "Recursion.purs" }
+    , { title: "Do Notation", source: "DoNotation.purs" }
+    , { title: "Type Classes", source: "TypeClasses.purs" }
+    , { title: "Generic Programming", source: "Generic.purs" }
+    , { title: "QuickCheck", source: "QuickCheck.purs" }
+    ]
+`,
+    },
+    {
+      id: 'try-adts',
+      group: 'official',
+      officialFile: 'ADTs.purs',
+      label: 'Algebraic Data Types',
+      defaultTarget: 'js',
+      desc: 'Official Try PureScript example: deriving Eq/Ord for custom ADTs and using them as Data.Map keys.',
+      code: `module Main where
+
+import Prelude
+
+import Effect (Effect)
+import Effect.Console (logShow)
+import Data.Map (Map, lookup, singleton)
+import TryPureScript (render, withConsole)
+
+-- | A Name consists of a first name and a last name
+data Name = Name String String
+
+-- | With compiler versions >= 0.8.2, we can derive
+-- | instances for Eq and Ord, making names comparable.
+derive instance eqName :: Eq Name
+derive instance ordName :: Ord Name
+
+-- | The Ord instance allows us to use Names as the
+-- | keys in a Map.
+phoneBook :: Map Name String
+phoneBook = singleton (Name "John" "Smith") "555-555-1234"
+
+main :: Effect Unit
+main = render =<< withConsole do
+  logShow (lookup (Name "John" "Smith") phoneBook)
+`,
+    },
+    {
+      id: 'try-loops',
+      group: 'official',
+      officialFile: 'Loops.purs',
+      label: 'Loops',
+      defaultTarget: 'js',
+      desc: 'Official Try PureScript example: descending range iteration with Data.Foldable.for_.',
+      code: `module Main where
+
+import Prelude
+
+import Effect (Effect)
+import Effect.Console (log)
+import Data.Array ((..))
+import Data.Foldable (for_)
+import TryPureScript (render, withConsole)
+
+main :: Effect Unit
+main = render =<< withConsole do
+  for_ (10 .. 1) \\n -> log (show n <> "...")
+  log "Lift off!"
+`,
+    },
+    {
+      id: 'try-operators',
+      group: 'official',
+      officialFile: 'Operators.purs',
+      label: 'Operators',
+      defaultTarget: 'js',
+      desc: 'Official Try PureScript example: defining custom infix operator aliases.',
+      code: `module Main where
+
+import Prelude
+import Effect (Effect)
+import Effect.Console (log)
+import TryPureScript (render, withConsole)
+
+type FilePath = String
+
+subdirectory :: FilePath -> FilePath -> FilePath
+subdirectory p1 p2 = p1 <> "/" <> p2
+
+-- Functions can be given an infix alias
+-- The generated code will still use the original function name
+infixl 5 subdirectory as </>
+
+filepath :: FilePath
+filepath = "usr" </> "local" </> "bin"
+
+main :: Effect Unit
+main = render =<< withConsole do
+  log filepath
+`,
+    },
+    {
+      id: 'try-records',
+      group: 'official',
+      officialFile: 'Records.purs',
+      label: 'Records',
+      defaultTarget: 'js',
+      desc: 'Official Try PureScript example: row-polymorphic records accepting extra fields safely.',
+      code: `module Main where
+
+import Prelude
+import Effect (Effect)
+import Effect.Console (log)
+import TryPureScript (render, withConsole)
+
+-- We can write functions which require certain record labels...
+showPerson :: forall r. { firstName :: String, lastName :: String | r } -> String
+showPerson o = o.lastName <> ", " <> o.firstName
+
+-- ... but we are free to call those functions with any
+-- additional arguments, such as "age" here.
+main :: Effect Unit
+main = render =<< withConsole do
+  log $ showPerson
+    { firstName: "John"
+    , lastName: "Smith"
+    , age: 30
+    }
+`,
+    },
+    {
+      id: 'try-recursion',
+      group: 'official',
+      officialFile: 'Recursion.purs',
+      label: 'Recursion',
+      defaultTarget: 'js',
+      desc: 'Official Try PureScript example: mutually recursive functions across targets.',
+      code: `module Main where
+
+import Prelude
+import Effect (Effect)
+import Effect.Console (logShow)
+import TryPureScript (render, withConsole)
+
+isOdd :: Int -> Boolean
+isOdd 0 = false
+isOdd n = isEven (n - 1)
+
+isEven :: Int -> Boolean
+isEven 0 = true
+isEven n = isOdd (n - 1)
+
+main :: Effect Unit
+main = render =<< withConsole do
+  logShow $ isEven 1000
+  logShow $ isEven 1001
+`,
+    },
+    {
+      id: 'try-do',
+      group: 'official',
+      officialFile: 'DoNotation.purs',
+      label: 'Do Notation',
+      defaultTarget: 'js',
+      desc: 'Official Try PureScript example: array comprehension finding Pythagorean triples with guard.',
+      code: `module Main where
+
+import Prelude
+import Control.MonadPlus (guard)
+import Effect (Effect)
+import Effect.Console (logShow)
+import Data.Array ((..))
+import Data.Foldable (for_)
+import TryPureScript (render, withConsole)
+
+-- Find Pythagorean triples using an array comprehension.
+triples :: Int -> Array (Array Int)
+triples n = do
+  z <- 1 .. n
+  y <- 1 .. z
+  x <- 1 .. y
+  guard $ x * x + y * y == z * z
+  pure [x, y, z]
+
+main :: Effect Unit
+main = render =<< withConsole do
+  for_ (triples 20) logShow
+`,
+    },
+    {
+      id: 'try-typeclasses',
+      group: 'official',
+      officialFile: 'TypeClasses.purs',
+      label: 'Type Classes',
+      defaultTarget: 'js',
+      desc: 'Official Try PureScript example: type-safe variadic printf built purely with type classes.',
+      code: `module Main where
+
+import Prelude
+import Effect (Effect)
+import Effect.Console (log)
+import TryPureScript (render, withConsole)
+
+-- A type class for types which can be used with
+-- string interpolation.
+class Interpolate a where
+  interpolate :: a -> String
+
+instance interpolateString :: Interpolate String where
+  interpolate = identity
+
+instance interpolateInt :: Interpolate Int where
+  interpolate = show
+
+-- A type class for printf functions
+-- (each list of argument types will define a type class instance)
+class Printf r where
+  printfWith :: String -> r
+
+-- An instance for no function arguments
+-- (just return the accumulated string)
+instance printfString :: Printf String where
+  printfWith = identity
+
+-- An instance for adding another argument whose
+-- type is an instance of Interpolate
+instance printfShow :: (Interpolate a, Printf r) => Printf (a -> r) where
+  printfWith s a = printfWith (s <> interpolate a)
+
+-- Our generic printf function
+printf :: forall r. (Printf r) => r
+printf = printfWith ""
+
+-- Now we can create custom formatters using different argument
+-- types
+debug :: String -> Int -> String -> String
+debug uri status msg = printf "[" uri "] " status ": " msg
+
+main :: Effect Unit
+main = render =<< withConsole do
+  log $ debug "http://www.purescript.org" 200 "OK"
+  log $ debug "http://bad.purescript.org" 404 "Not found"
+`,
+    },
+    {
+      id: 'try-generic',
+      group: 'official',
+      officialFile: 'Generic.purs',
+      label: 'Generic Programming',
+      defaultTarget: 'js',
+      desc: 'Official Try PureScript example: deriving Generic instances for genericShow, genericEq, and genericCompare.',
+      code: `module Main where
+
+import Prelude
+import Effect (Effect)
+import Effect.Console (logShow)
+import Data.Generic.Rep (class Generic)
+import Data.Eq.Generic (genericEq)
+import Data.Ord.Generic (genericCompare)
+import Data.Show.Generic (genericShow)
+import TryPureScript (render, withConsole)
+
+data Address = Address
+  { city  :: String
+  , state :: String
+  }
+
+data Person = Person
+  { first   :: String
+  , last    :: String
+  , address :: Address
+  }
+
+-- Generic instances can be derived by the compiler,
+-- using the derive keyword:
+derive instance genericAddress :: Generic Address _
+
+derive instance genericPerson :: Generic Person _
+
+-- Now we can write instances for standard type classes
+-- (Show, Eq, Ord) by using standard definitions
+instance showAddress :: Show Address where
+  show = genericShow
+
+instance eqAddress :: Eq Address where
+  eq = genericEq
+
+instance ordAddress :: Ord Address where
+  compare = genericCompare
+
+instance showPerson :: Show Person where
+  show = genericShow
+
+instance eqPerson :: Eq Person where
+  eq = genericEq
+
+instance ordPerson :: Ord Person where
+  compare = genericCompare
+
+main :: Effect Unit
+main = render =<< withConsole do
+  logShow $ Person
+    { first: "John"
+    , last: "Smith"
+    , address: Address
+        { city: "Faketown"
+        , state: "CA"
+        }
+    }
+`,
+    },
+    {
+      id: 'try-quickcheck',
+      group: 'official',
+      officialFile: 'QuickCheck.purs',
+      label: 'QuickCheck',
+      defaultTarget: 'js',
+      desc: 'Official Try PureScript example: real purescript-quickcheck property testing running live in your browser.',
+      code: `module Main where
+
+import Prelude
+import Data.Array (sort)
+import Effect (Effect)
+import Test.QuickCheck (quickCheck, (===))
+import TryPureScript (render, withConsole, h1, h2, p, text)
+
+main :: Effect Unit
+main = do
+  render $ h1 $ text "QuickCheck"
+  render $ p $ text """QuickCheck is a Haskell library which allows us to assert properties
+hold for our functions. QuickCheck uses type classes to generate
+random test cases to verify those properties.
+purescript-quickcheck is a port of parts of the QuickCheck library to
+PureScript."""
+  render $ h2 $ text "Sort function is idempotent"
+  render =<< withConsole do
+    quickCheck \\(xs :: Array Int) -> sort (sort xs) === sort xs
+  render $ h2 $ text "Every array is sorted"
+  render $ p $ text "This test should fail on some array which is not sorted"
+  render =<< withConsole do
+    quickCheck \\(xs :: Array Int) -> sort xs === xs
+`,
     },
   ];
 
@@ -331,17 +681,15 @@ main = do
       /(--[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(@[A-Z][A-Za-z0-9_']*)|\b(module|where|import|as|hiding|data|type|newtype|class|instance|derive|forall|case|of|let|in|if|then|else|do|ado|foreign|infix|infixl|infixr)\b|\b([A-Z][A-Za-z0-9_']*)\b|\b(\d+(?:\.\d+)?)\b|(::|->|=>|<-|<>|\||\\)/g;
     const lines = code.split('\n');
     const out = new Array(lines.length);
+    let inTriple = false;
 
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
+    const highlightSegment = (seg) => {
       let html = '';
       let lastIdx = 0;
       tokenRe.lastIndex = 0;
       let m;
-      while ((m = tokenRe.exec(line)) !== null) {
-        if (m.index > lastIdx) {
-          html += escapeHtml(line.slice(lastIdx, m.index));
-        }
+      while ((m = tokenRe.exec(seg)) !== null) {
+        if (m.index > lastIdx) html += escapeHtml(seg.slice(lastIdx, m.index));
         const tok = escapeHtml(m[0]);
         if (m[1]) html += '<span class="tk-c">' + tok + '</span>';
         else if (m[2]) html += '<span class="tk-s">' + tok + '</span>';
@@ -353,8 +701,43 @@ main = do
         else html += tok;
         lastIdx = tokenRe.lastIndex;
       }
-      if (lastIdx < line.length) {
-        html += escapeHtml(line.slice(lastIdx));
+      if (lastIdx < seg.length) html += escapeHtml(seg.slice(lastIdx));
+      return html;
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      let html = '';
+      let pos = 0;
+      while (pos < line.length) {
+        if (inTriple) {
+          const endIdx = line.indexOf('"""', pos);
+          if (endIdx < 0) {
+            html += '<span class="tk-s">' + escapeHtml(line.slice(pos)) + '</span>';
+            pos = line.length;
+          } else {
+            html += '<span class="tk-s">' + escapeHtml(line.slice(pos, endIdx + 3)) + '</span>';
+            pos = endIdx + 3;
+            inTriple = false;
+          }
+        } else {
+          const startIdx = line.indexOf('"""', pos);
+          if (startIdx < 0) {
+            html += highlightSegment(line.slice(pos));
+            pos = line.length;
+          } else {
+            html += highlightSegment(line.slice(pos, startIdx));
+            const closeIdx = line.indexOf('"""', startIdx + 3);
+            if (closeIdx < 0) {
+              html += '<span class="tk-s">' + escapeHtml(line.slice(startIdx)) + '</span>';
+              pos = line.length;
+              inTriple = true;
+            } else {
+              html += '<span class="tk-s">' + escapeHtml(line.slice(startIdx, closeIdx + 3)) + '</span>';
+              pos = closeIdx + 3;
+            }
+          }
+        }
       }
       const sev = diagByLine && diagByLine.get(i + 1);
       out[i] = sev
@@ -839,7 +1222,8 @@ main = do
         gutter: document.getElementById('pg-gutter'),
         loader: document.getElementById('pg-loader'),
         loaderText: document.getElementById('pg-loader-text'),
-        presets: document.getElementById('pg-presets'),
+        presetsAct2: document.getElementById('pg-presets-act2'),
+        presetsOfficial: document.getElementById('pg-presets-official'),
         presetDesc: document.getElementById('pg-preset-desc'),
         tabs: document.getElementById('code-target-tabs'),
         viewBtns: document.querySelectorAll('[data-pg-view]'),
@@ -980,6 +1364,43 @@ main = do
     }
 
     async initFromHashOrDefault() {
+      // Support official try.purescript.org ?gist=<id> and ?github=/<owner>/<repo>/<ref>/<file>.purs links!
+      const qs = new URLSearchParams(window.location.search);
+      const gistId = qs.get('gist');
+      const ghPath = qs.get('github');
+      if (gistId && /^[a-fA-F0-9]+$/.test(gistId)) {
+        try {
+          const r = await fetch(`https://api.github.com/gists/${gistId}`);
+          if (r.ok) {
+            const g = await r.json();
+            const file = (g.files && (g.files['Main.purs'] || Object.values(g.files).find((f) => f.filename.endsWith('.purs'))));
+            if (file && file.content) {
+              this.activePreset = '';
+              this.els.editor.value = file.content;
+              this.syncControls();
+              this.updateGutter();
+              this.updateHighlight();
+              this.bootAndCompile();
+              return;
+            }
+          }
+        } catch (_) {}
+      } else if (ghPath && /^\/?[\w.-]+\/[\w.-]+\/[\w./-]+\.purs$/.test(ghPath)) {
+        try {
+          const clean = ghPath.replace(/^\/+/, '');
+          const r = await fetch(`https://raw.githubusercontent.com/${clean}`);
+          if (r.ok) {
+            this.activePreset = '';
+            this.els.editor.value = await r.text();
+            this.syncControls();
+            this.updateGutter();
+            this.updateHighlight();
+            this.bootAndCompile();
+            return;
+          }
+        } catch (_) {}
+      }
+
       try {
         const shared = await decodeShareState(window.location.hash);
         if (shared && typeof shared.code === 'string') {
@@ -1121,17 +1542,21 @@ main = do
     }
 
     renderPresets() {
-      if (!this.els.presets) return;
-      this.els.presets.innerHTML = '';
-      PRESETS.forEach((p) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'pg-preset-btn' + (p.id === this.activePreset ? ' is-active' : '');
-        btn.dataset.preset = p.id;
-        btn.textContent = p.label;
-        btn.addEventListener('click', () => this.loadPreset(p.id, true));
-        this.els.presets.appendChild(btn);
-      });
+      const mount = (container, list) => {
+        if (!container) return;
+        container.innerHTML = '';
+        list.forEach((p) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pg-preset-btn' + (p.id === this.activePreset ? ' is-active' : '');
+          btn.dataset.preset = p.id;
+          btn.textContent = p.label;
+          btn.addEventListener('click', () => this.loadPreset(p.id, true));
+          container.appendChild(btn);
+        });
+      };
+      mount(this.els.presetsAct2, PRESETS.filter((p) => p.group === 'act2'));
+      mount(this.els.presetsOfficial, PRESETS.filter((p) => p.group === 'official'));
     }
 
     renderTargetTabs() {
@@ -1362,6 +1787,45 @@ main = do
       }
     }
 
+    sanitizeTryPsHtml(rawHtml) {
+      const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
+      const allowed = new Set(['H1', 'H2', 'H3', 'P', 'UL', 'LI', 'CODE', 'DIV', 'A', 'STRONG', 'EM', 'SPAN']);
+      const walk = (node) => {
+        if (node.nodeType === 3) return document.createTextNode(node.nodeValue || '');
+        if (node.nodeType !== 1 || !allowed.has(node.tagName)) {
+          const frag = document.createDocumentFragment();
+          node.childNodes.forEach((c) => frag.appendChild(walk(c)));
+          return frag;
+        }
+        const el = document.createElement(node.tagName.toLowerCase());
+        if (node.tagName === 'DIV' && node.classList.contains('tryps-indent')) {
+          el.className = 'tryps-indent';
+        }
+        if (node.tagName === 'A') {
+          const href = node.getAttribute('href') || '';
+          const m = /trypurescript\/master\/client\/examples\/([A-Za-z]+\.purs)$/.exec(href);
+          if (m) {
+            const matchPreset = PRESETS.find((p) => p.officialFile === m[1]);
+            el.href = '#playground';
+            el.addEventListener('click', (ev) => {
+              ev.preventDefault();
+              if (matchPreset) this.loadPreset(matchPreset.id, true);
+            });
+          } else if (/^https?:\/\//i.test(href)) {
+            el.href = href;
+            el.target = '_blank';
+            el.rel = 'noopener noreferrer';
+          }
+        }
+        node.childNodes.forEach((c) => el.appendChild(walk(c)));
+        return el;
+      };
+      const wrap = document.createElement('div');
+      wrap.className = 'pg-tryps-html';
+      doc.body.childNodes.forEach((c) => wrap.appendChild(walk(c)));
+      return wrap;
+    }
+
     async executeJsBundle(bundleCode) {
       if (!this.els.jsConsole) return;
       this.els.jsConsole.innerHTML = '<span class="pg-console-muted">Running in sandboxed Worker...</span>';
@@ -1369,19 +1833,29 @@ main = do
       if (this.els.jsRunTime) {
         this.els.jsRunTime.textContent = `${res.ms} ms`;
       }
-      if (!res.ok) {
-        this.els.jsConsole.innerHTML =
-          (res.logs || []).map((l) => `<div class="pg-log-line">${escapeHtml(l.text)}</div>`).join('') +
-          `<div class="pg-log-err">${escapeHtml(res.error || 'Runtime error')}</div>`;
-        return;
-      }
-      if (!res.logs || res.logs.length === 0) {
+      this.els.jsConsole.innerHTML = '';
+      const logs = res.logs || [];
+      if (logs.length === 0 && res.ok) {
         this.els.jsConsole.innerHTML = '<span class="pg-console-muted">(Executed cleanly, no console output)</span>';
         return;
       }
-      this.els.jsConsole.innerHTML = res.logs
-        .map((l) => `<div class="pg-log-line is-${l.level}"><span class="pg-log-arrow">&rsaquo;</span> ${escapeHtml(l.text)}</div>`)
-        .join('');
+      logs.forEach((l) => {
+        if (typeof l.text === 'string' && l.text.startsWith('__TRYPS_HTML__:')) {
+          const rawHtml = l.text.slice('__TRYPS_HTML__:'.length);
+          this.els.jsConsole.appendChild(this.sanitizeTryPsHtml(rawHtml));
+        } else {
+          const row = document.createElement('div');
+          row.className = 'pg-log-line is-' + (l.level || 'log');
+          row.innerHTML = `<span class="pg-log-arrow">&rsaquo;</span> ${escapeHtml(l.text)}`;
+          this.els.jsConsole.appendChild(row);
+        }
+      });
+      if (!res.ok) {
+        const errRow = document.createElement('div');
+        errRow.className = 'pg-log-err';
+        errRow.textContent = res.error || 'Runtime error';
+        this.els.jsConsole.appendChild(errRow);
+      }
     }
 
     renderDiagnostics(diags) {
