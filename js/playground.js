@@ -672,6 +672,217 @@ PureScript."""
     },
   ];
 
+  const BRACE_LANGS = new Set(['rust', 'go', 'js', 'php', 'wgsl']);
+
+  // Lightweight, semantics-preserving target code formatter (enabled by default, toggleable to raw output)
+  function expandLongBraceLine(line, lang) {
+    if (line.length < 150) return [line];
+    const trimmed = line.trim();
+    if (/^\s*for\b/.test(trimmed)) return [line];
+
+    let out = '';
+    let inStr = false;
+    let strCh = '';
+    let inBlockComment = false;
+    let didSplit = false;
+
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      const next = line[i + 1] || '';
+
+      if (inBlockComment) {
+        out += ch;
+        if (ch === '*' && next === '/') {
+          out += next;
+          i++;
+          inBlockComment = false;
+        }
+        continue;
+      }
+      if (inStr) {
+        out += ch;
+        if (ch === '\\' && next) {
+          out += next;
+          i++;
+        } else if (ch === strCh) {
+          inStr = false;
+        }
+        continue;
+      }
+      if (ch === '/' && next === '/') {
+        out += line.slice(i);
+        break;
+      }
+      if (ch === '/' && next === '*') {
+        inBlockComment = true;
+        out += '/*';
+        i++;
+        continue;
+      }
+      if (ch === '"' || ch === '`' || (ch === "'" && lang !== 'rust')) {
+        inStr = true;
+        strCh = ch;
+        out += ch;
+        continue;
+      }
+
+      // Break dense inline collections of blocks like `vec![{ ... }, { ... }]`
+      if (ch === ',' && next === ' ' && line[i + 2] === '{') {
+        out += ',\n';
+        i++; // skip space
+        didSplit = true;
+        continue;
+      }
+      if (ch === '[' && next === '{' && line.length > 220) {
+        out += '[\n';
+        didSplit = true;
+        continue;
+      }
+      if (ch === '}' && next === ']' && didSplit) {
+        out += '}\n]';
+        i++;
+        continue;
+      }
+      out += ch;
+    }
+
+    return didSplit ? out.split('\n') : [line];
+  }
+
+  function formatTargetCode(rawCode, lang) {
+    if (!rawCode) return '';
+    const normalized = rawCode
+      .replace(/\r\n?/g, '\n')
+      .split('\n')
+      .map((l) => l.replace(/[ \t]+$/, ''));
+
+    // Strip leading & trailing blank lines
+    while (normalized.length && normalized[0] === '') normalized.shift();
+    while (normalized.length && normalized[normalized.length - 1] === '') normalized.pop();
+
+    if (!BRACE_LANGS.has(lang)) {
+      // Preserve significant indentation (Python, Scheme, Erlang); collapse extra blank lines only
+      const compact = [];
+      let prevBlank = false;
+      for (let i = 0; i < normalized.length; i++) {
+        const isBlank = normalized[i] === '';
+        if (isBlank && prevBlank) continue;
+        compact.push(normalized[i]);
+        prevBlank = isBlank;
+      }
+      return compact.join('\n');
+    }
+
+    // Expand extremely long single-line block arrays (e.g. vec![{...}, {...}])
+    const expanded = [];
+    for (let i = 0; i < normalized.length; i++) {
+      const parts = expandLongBraceLine(normalized[i], lang);
+      for (let j = 0; j < parts.length; j++) expanded.push(parts[j]);
+    }
+
+    // Re-indent cleanly by real brace/bracket depth outside strings and comments
+    const indented = [];
+    let depth = 0;
+    let inBlockComment = false;
+    let inBacktick = false;
+
+    for (let i = 0; i < expanded.length; i++) {
+      const rawLine = expanded[i];
+      if (inBacktick) {
+        indented.push(rawLine);
+        for (let j = 0; j < rawLine.length; j++) {
+          if (rawLine[j] === '\\') { j++; continue; }
+          if (rawLine[j] === '`') { inBacktick = false; break; }
+        }
+        continue;
+      }
+
+      const trimmed = rawLine.trim();
+      if (trimmed === '') {
+        indented.push('');
+        continue;
+      }
+
+      let leadingCloses = 0;
+      let sawCode = false;
+      let opens = 0;
+      let closes = 0;
+      let inStr = false;
+      let strCh = '';
+
+      for (let j = 0; j < trimmed.length; j++) {
+        const ch = trimmed[j];
+        const next = trimmed[j + 1] || '';
+
+        if (inBlockComment) {
+          if (ch === '*' && next === '/') {
+            inBlockComment = false;
+            j++;
+          }
+          continue;
+        }
+        if (inStr) {
+          if (ch === '\\') { j++; continue; }
+          if (ch === strCh) inStr = false;
+          continue;
+        }
+        if (ch === '/' && next === '/') break;
+        if (ch === '/' && next === '*') {
+          inBlockComment = true;
+          j++;
+          continue;
+        }
+        if (ch === '`') {
+          sawCode = true;
+          let closed = false;
+          for (let k = j + 1; k < trimmed.length; k++) {
+            if (trimmed[k] === '\\') { k++; continue; }
+            if (trimmed[k] === '`') { j = k; closed = true; break; }
+          }
+          if (!closed) { inBacktick = true; break; }
+          continue;
+        }
+        if (ch === '"' || (ch === "'" && lang !== 'rust')) {
+          sawCode = true;
+          inStr = true;
+          strCh = ch;
+          continue;
+        }
+
+        if (ch === '}' || ch === ']') {
+          if (!sawCode) leadingCloses++;
+          closes++;
+        } else if (ch === '{' || ch === '[') {
+          sawCode = true;
+          opens++;
+        } else if (ch !== ' ' && ch !== '\t' && ch !== ')' && ch !== ',' && ch !== ';') {
+          sawCode = true;
+        }
+      }
+
+      const lineDepth = Math.max(0, depth - leadingCloses);
+      indented.push('  '.repeat(lineDepth) + trimmed);
+      depth = Math.max(0, depth + opens - closes);
+    }
+
+    // Remove redundant blank lines: multiple blanks, blank right after `{`, blank right before `}`
+    const cleaned = [];
+    for (let i = 0; i < indented.length; i++) {
+      const line = indented[i];
+      if (line === '') {
+        const prev = cleaned.length ? cleaned[cleaned.length - 1] : '';
+        const next = i + 1 < indented.length ? indented[i + 1] : '';
+        if (prev === '' || /[\{\[]$/.test(prev.trim()) || /^[\}\]]/.test(next.trim())) {
+          continue;
+        }
+      }
+      cleaned.push(line);
+    }
+    while (cleaned.length && cleaned[0] === '') cleaned.shift();
+    while (cleaned.length && cleaned[cleaned.length - 1] === '') cleaned.pop();
+    return cleaned.join('\n');
+  }
+
   // Lightweight zero-dep syntax highlighter for clean dark theme readability
   function escapeHtml(s) {
     return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1209,6 +1420,7 @@ PureScript."""
       this.debounceTimer = null;
       this.activeTarget = 'js';
       this.activePreset = 'adts';
+      this.formatOutput = true;
       this.lastOutputs = {};
       this.lastModuleName = 'Main';
       this.lastJsBundleSource = null;
@@ -2024,8 +2236,11 @@ PureScript."""
         panel.style.setProperty('--panel-color', meta.color);
         panel.style.setProperty('--panel-rgb', meta.rgb);
 
+        const displayedCode = out.ok
+          ? (this.formatOutput ? formatTargetCode(out.code, meta.lang) : out.code)
+          : '';
         const bodyHtml = out.ok
-          ? highlightCode(out.code, meta.lang)
+          ? highlightCode(displayedCode, meta.lang)
           : `<span class="pg-out-error">${escapeHtml(out.error || 'Target does not support this module (e.g., pure GPU WGSL excludes Effect/String).')}</span>`;
 
         const msLabel = out.ms != null ? `${out.ms} ms` : '';
@@ -2038,6 +2253,7 @@ PureScript."""
             <div class="pg-bar-right">
               ${msLabel ? `<span class="pg-ms-pill">${escapeHtml(msLabel)}</span>` : ''}
               <span class="target-badge is-${meta.badgeKind}">${escapeHtml(meta.badge)}</span>
+              ${out.ok ? `<label class="pg-format-toggle" title="Format and clean generated code (uncheck for raw compiler output)"><input type="checkbox" class="pg-format-cb" ${this.formatOutput ? 'checked' : ''} /><span>Format</span></label>` : ''}
               ${out.ok ? `<button type="button" class="copy-btn pg-copy-out">Copy</button>` : ''}
             </div>
           </div>
@@ -2045,11 +2261,19 @@ PureScript."""
           <div class="code-window-foot">${escapeHtml(meta.note)}</div>
         `;
 
+        const formatCb = panel.querySelector('.pg-format-cb');
+        if (formatCb) {
+          formatCb.addEventListener('change', () => {
+            this.formatOutput = Boolean(formatCb.checked);
+            this.renderOutputPanels(targets, this.lastOutputs);
+          });
+        }
+
         const copyBtn = panel.querySelector('.pg-copy-out');
         if (copyBtn) {
           copyBtn.addEventListener('click', async () => {
             try {
-              await navigator.clipboard.writeText(out.code);
+              await navigator.clipboard.writeText(displayedCode);
               copyBtn.textContent = 'Copied';
               copyBtn.classList.add('is-copied');
               setTimeout(() => {
