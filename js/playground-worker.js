@@ -105,7 +105,10 @@ async function ensureCorefnReady() {
   return corefnReadyPromise;
 }
 
-async function ensureBackendReady(targetId) {
+let activeCompiles = 0;
+let prefetchStarted = false;
+
+async function ensureBackendReady(targetId, silent) {
   const rel = BACKEND_FILES[targetId];
   if (!rel) throw new Error(`Unknown backend target: ${targetId}`);
   if (backendLoadPromises.has(targetId)) {
@@ -113,7 +116,9 @@ async function ensureBackendReady(targetId) {
   }
   const p = (async () => {
     const t0 = performance.now();
-    self.postMessage({ type: 'status', stage: 'loading-backend', target: targetId, message: `Loading ${targetId} compiler...` });
+    if (!silent) {
+      self.postMessage({ type: 'status', stage: 'loading-backend', target: targetId, message: `Loading ${targetId} compiler...` });
+    }
     await Promise.all([
       ensureCorefnReady(),
       importGzipModule(rel),
@@ -129,6 +134,33 @@ async function ensureBackendReady(targetId) {
   })();
   backendLoadPromises.set(targetId, p);
   return p;
+}
+
+const workerSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function handlePrefetch(targets) {
+  if (prefetchStarted) return;
+  prefetchStarted = true;
+  const list = Array.isArray(targets) ? targets : Object.keys(BACKEND_FILES);
+  try {
+    await ensureMuReady();
+    await ensureCorefnReady();
+    for (let i = 0; i < list.length; i++) {
+      const tid = list[i];
+      if (!BACKEND_FILES[tid] || backendLoadPromises.has(tid)) continue;
+      // Yield while an interactive user compile is running
+      while (activeCompiles > 0) {
+        await workerSleep(150);
+      }
+      try {
+        await ensureBackendReady(tid, true);
+        self.postMessage({ type: 'prefetched', target: tid });
+      } catch (_) {
+        // Ignore background prefetch errors; explicit user click will retry and surface errors
+      }
+      await workerSleep(120);
+    }
+  } catch (_) {}
 }
 
 function collectTransitiveClosure(directImports) {
@@ -162,6 +194,7 @@ function collectTransitiveClosure(directImports) {
 async function handleCompile(msg) {
   const { reqId, source, targets, opts } = msg;
   const targetList = Array.isArray(targets) && targets.length > 0 ? targets : ['js'];
+  activeCompiles++;
 
   try {
     const muInfo = await ensureMuReady();
@@ -289,6 +322,8 @@ async function handleCompile(msg) {
       types: [],
       outputs: {},
     });
+  } finally {
+    activeCompiles = Math.max(0, activeCompiles - 1);
   }
 }
 
@@ -299,7 +334,7 @@ self.addEventListener('message', (ev) => {
     ensureMuReady()
       .then((info) => {
         if (msg.target && BACKEND_FILES[msg.target]) {
-          return ensureBackendReady(msg.target).then(() => info);
+          return ensureBackendReady(msg.target, false).then(() => info);
         }
         return info;
       })
@@ -311,6 +346,8 @@ self.addEventListener('message', (ev) => {
       });
   } else if (msg.type === 'compile') {
     handleCompile(msg);
+  } else if (msg.type === 'prefetch') {
+    handlePrefetch(msg.targets);
   }
 });
 

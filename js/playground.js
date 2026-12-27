@@ -1216,6 +1216,7 @@ PureScript."""
       this.lastJsExecSource = null;
       this.lastJsExecResult = null;
       this.hasBooted = false;
+      this.hasScheduledPrefetch = false;
       this.hasAutofocused = false;
       this.diagByLine = new Map();
       this.heroSourceCache = null;
@@ -1266,6 +1267,47 @@ PureScript."""
       this.renderTargetTabs();
       this.initFromHashOrDefault();
       this.observeForLazyBoot();
+      this.scheduleIdlePreload();
+    }
+
+    scheduleIdlePreload() {
+      const kick = () => {
+        if (this.hasBooted) return;
+        this.bootAndCompile();
+      };
+      const afterLoad = () => {
+        if (typeof window.requestIdleCallback === 'function') {
+          window.requestIdleCallback(() => setTimeout(kick, 250), { timeout: 900 });
+        } else {
+          setTimeout(kick, 400);
+        }
+      };
+      if (document.readyState === 'complete') {
+        afterLoad();
+      } else {
+        window.addEventListener('load', afterLoad, { once: true });
+      }
+    }
+
+    schedulePrefetchAll() {
+      if (this.hasScheduledPrefetch) return;
+      this.hasScheduledPrefetch = true;
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (conn && (conn.saveData || conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g')) {
+        return;
+      }
+      const order = ['erlang', 'rust', 'go', 'wgsl', 'python', 'php', 'scheme'].filter(
+        (t) => t !== this.activeTarget
+      );
+      const run = () => {
+        const w = this.ensureWorker();
+        w.postMessage({ type: 'prefetch', targets: order });
+      };
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(run, { timeout: 1500 });
+      } else {
+        setTimeout(run, 500);
+      }
     }
 
     ensureWorker() {
@@ -1688,6 +1730,7 @@ PureScript."""
 
     async handleWorkerMessage(msg) {
       if (!msg) return;
+      if (msg.type === 'prefetched') return;
       if (msg.type === 'status') {
         this.setStatus('loading', msg.message);
         this.setLoading(true, msg.message);
@@ -1759,6 +1802,11 @@ PureScript."""
               : `Program Output (PureScript semantic preview · ${primaryOut.filename || meta.name} compiles natively)`;
         }
         this.executeJsBundle(this.lastJsBundleCode, reqSource, false);
+      }
+
+      // Gently warm up remaining compiler chunks in background once initial compile succeeds
+      if (primaryOut.ok) {
+        this.schedulePrefetchAll();
       }
 
       // Live WebGPU / CPU JS Shader Preview when WGSL output is a fragment shader
