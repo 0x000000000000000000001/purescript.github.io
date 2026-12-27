@@ -34,6 +34,7 @@ let stdlibForeignJs = null;
 // Cache last mu compilation by source text so switching targets is instant (0ms frontend!)
 let lastSource = null;
 let lastMuResult = null;
+let lastTransitiveSource = null;
 let lastTransitiveCache = null;
 
 async function fetchGzipText(relPath) {
@@ -212,6 +213,7 @@ async function handleCompile(msg) {
       muMs = Math.round((performance.now() - tMu) * 10) / 10;
       lastSource = source;
       lastMuResult = muRes;
+      lastTransitiveSource = null;
       lastTransitiveCache = null;
     }
 
@@ -239,13 +241,20 @@ async function handleCompile(msg) {
       })
     );
 
-    if (!lastTransitiveCache) {
+    let transitive;
+    if (lastTransitiveCache && lastTransitiveSource === source) {
+      transitive = lastTransitiveCache;
+    } else {
       const base = collectTransitiveClosure(muRes.imports || []);
-      lastTransitiveCache = {
+      transitive = {
         corefnEntries: base.corefnEntries.concat([{ modName: muRes.moduleName, json: muRes.corefnJson }]),
         foreignEntries: base.foreignEntries,
         depCount: base.depCount,
       };
+      if (lastSource === source) {
+        lastTransitiveSource = source;
+        lastTransitiveCache = transitive;
+      }
     }
 
     const backendOpts = Object.assign(
@@ -259,8 +268,8 @@ async function handleCompile(msg) {
       const tB = performance.now();
       try {
         const res = backend.compile(
-          lastTransitiveCache.corefnEntries,
-          lastTransitiveCache.foreignEntries,
+          transitive.corefnEntries,
+          transitive.foreignEntries,
           muRes.moduleName,
           backendOpts
         );
@@ -272,7 +281,7 @@ async function handleCompile(msg) {
           code: (res && res.code) || '',
           runnableBundle: (res && res.runnableBundle) || '',
           ms: backendMs,
-          depCount: lastTransitiveCache.depCount,
+          depCount: transitive.depCount,
         };
       } catch (err) {
         outputs[tid] = {
@@ -282,7 +291,7 @@ async function handleCompile(msg) {
           code: '',
           runnableBundle: '',
           ms: Math.round((performance.now() - tB) * 10) / 10,
-          depCount: lastTransitiveCache.depCount,
+          depCount: transitive.depCount,
         };
       }
     }

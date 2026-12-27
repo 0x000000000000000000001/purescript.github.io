@@ -104,8 +104,8 @@ type Basis3 =
   , rz :: Vec3
   }
 
--- | Precomputed per-frame rigid transforms, subtle eccentric centers, and radii
--- | for the levitating crystal and 3 non-coplanar 3-axis armillary rings.
+-- | Precomputed per-frame rigid transforms, subtle eccentric centers, radii, and conjunction
+-- | resonance for the levitating crystal and 3 nested 360-degree gyroscopic armillary rings.
 type SceneRig =
   { bob :: Number
   , crystal :: Basis3
@@ -118,6 +118,7 @@ type SceneRig =
   , r1 :: Number
   , r2 :: Number
   , r3 :: Number
+  , conj :: Number
   }
 
 -- | Smooth polynomial minimum (Inigo Quilez) for subtle optical bevels and blending.
@@ -221,37 +222,18 @@ makePrecess3 gx gy gz =
     , rz: vec3 (vec3Z c0) (vec3Z c1) (vec3Z c2)
     }
 
--- | Construct an individual armillary ring basis inside the rotating 3-axis gyroscope frame:
--- | 1. Transform World -> Armillary frame via shared 3-axis precession `globalB`
--- | 2. Tilt into one of 3 mutually separated base planes `(baseX, baseY, baseZ)`
--- | 3. Add bounded independent 2-axis nutation wobble `(wobX, wobZ)` (capped <= 0.22 rad)
--- | 4. Spin continuously in-plane around local Y (`spinA`) so engravings & nodes glide smoothly
--- | Because `globalB` is orthogonal and the 3 base planes stay widely separated, pairwise angles
--- | between the 3 ring normals remain strictly > 45 deg for all time (never collapsing coplanar!).
-makeArmillaryBasis :: Basis3 -> Number -> Number -> Number -> Number -> Number -> Number -> Basis3
-makeArmillaryBasis globalB baseX baseY baseZ wobX wobZ spinA =
+-- | Mount a child gimbal frame inside `parent` with a full 360-degree continuous pivot around
+-- | a diametral X axis (rotated by azimuth `azY` in the parent's plane) plus a subtle oblique cant `cantZ`.
+mountGimbalX :: Basis3 -> Number -> Number -> Number -> Basis3
+mountGimbalX parent azY pivX cantZ =
   let
-    cbx = Math.cos baseX
-    sbx = Math.sin baseX
-    cby = Math.cos baseY
-    sby = Math.sin baseY
-    cbz = Math.cos baseZ
-    sbz = Math.sin baseZ
-    cwx = Math.cos wobX
-    swx = Math.sin wobX
-    cwz = Math.cos wobZ
-    swz = Math.sin wobZ
-    ca = Math.cos spinA
-    sa = Math.sin spinA
-    xf v =
-      rotYCS ca sa
-        ( rotZCS cwz swz
-            ( rotXCS cwx swx
-                ( rotZCS cbz sbz
-                    (rotXCS cbx sbx (rotYCS cby sby (applyBasis globalB v)))
-                )
-            )
-        )
+    cay = Math.cos azY
+    say = Math.sin azY
+    cpx = Math.cos pivX
+    spx = Math.sin pivX
+    ccz = Math.cos cantZ
+    scz = Math.sin cantZ
+    xf v = rotZCS ccz scz (rotXCS cpx spx (rotYCS cay say (applyBasis parent v)))
     c0 = xf (vec3 1.0 0.0 0.0)
     c1 = xf (vec3 0.0 1.0 0.0)
     c2 = xf (vec3 0.0 0.0 1.0)
@@ -261,6 +243,58 @@ makeArmillaryBasis globalB baseX baseY baseZ wobX wobZ spinA =
     , rz: vec3 (vec3Z c0) (vec3Z c1) (vec3Z c2)
     }
 
+-- | Mount a child gimbal frame inside `parent` with a full 360-degree continuous pivot around
+-- | the perpendicular diametral Z axis (rotated by azimuth `azY`) plus a subtle oblique cant `cantX`.
+mountGimbalZ :: Basis3 -> Number -> Number -> Number -> Basis3
+mountGimbalZ parent azY pivZ cantX =
+  let
+    cay = Math.cos azY
+    say = Math.sin azY
+    cpz = Math.cos pivZ
+    spz = Math.sin pivZ
+    ccx = Math.cos cantX
+    scx = Math.sin cantX
+    xf v = rotXCS ccx scx (rotZCS cpz spz (rotYCS cay say (applyBasis parent v)))
+    c0 = xf (vec3 1.0 0.0 0.0)
+    c1 = xf (vec3 0.0 1.0 0.0)
+    c2 = xf (vec3 0.0 0.0 1.0)
+  in
+    { rx: vec3 (vec3X c0) (vec3X c1) (vec3X c2)
+    , ry: vec3 (vec3Y c0) (vec3Y c1) (vec3Y c2)
+    , rz: vec3 (vec3Z c0) (vec3Z c1) (vec3Z c2)
+    }
+
+-- | Apply continuous in-plane axial ("spinning top") rotation around local Y so ring notches,
+-- | studs, clasps, and photonic beads glide smoothly along each ring without affecting its plane normal.
+spinBasis :: Basis3 -> Number -> Basis3
+spinBasis frame spinA =
+  let
+    ca = Math.cos spinA
+    sa = Math.sin spinA
+    xf v = rotYCS ca sa (applyBasis frame v)
+    c0 = xf (vec3 1.0 0.0 0.0)
+    c1 = xf (vec3 0.0 1.0 0.0)
+    c2 = xf (vec3 0.0 0.0 1.0)
+  in
+    { rx: vec3 (vec3X c0) (vec3X c1) (vec3X c2)
+    , ry: vec3 (vec3Y c0) (vec3Y c1) (vec3Y c2)
+    , rz: vec3 (vec3Z c0) (vec3Z c1) (vec3Z c2)
+    }
+
+-- | Compute smooth orbital conjunction resonance in [0, 1] peaking briefly whenever any two
+-- | nested rings sweep past near-alignment in a clean scissor crossing.
+evalConjunction :: Basis3 -> Basis3 -> Basis3 -> Number
+evalConjunction r1 r2 r3 =
+  let
+    c12 = Math.abs (dot3 r1.ry r2.ry)
+    c23 = Math.abs (dot3 r2.ry r3.ry)
+    c13 = Math.abs (dot3 r1.ry r3.ry)
+    cMax = Math.maxF c12 (Math.maxF c23 c13)
+    c2 = cMax * cMax
+    c4 = c2 * c2
+  in
+    c4 * c4
+
 -- | Rotate a subtle pre-spin eccentric ring center into the ring's spun local frame once per pixel,
 -- | so each ring spins smoothly around its own slightly off-center celestial axis without cam-wobble.
 spinOffset :: Number -> Vec3 -> Vec3
@@ -268,155 +302,102 @@ spinOffset spinA cPlane = rotYCS (Math.cos spinA) (Math.sin spinA) cPlane
 
 makeClassicRig :: Number -> Number -> Number -> Number -> Basis3 -> SceneRig
 makeClassicRig bob t mx my crystal =
-  -- Luxury 3-ring Arcane/Hextech precision armillary sphere:
-  -- Shared 3-axis (X, Y, Z) precession with incommensurable speeds (0.157, 0.21, 0.113),
-  -- 3 mutually separated base planes (~76-85 deg pairwise) + bounded independent nutations + subtle
-  -- eccentric offsets (0.018..0.024 units). Pure C-infinity time motion (zero pulse/target jumps!).
+  -- True nested 360-degree gyroscopic armillary gimbals:
+  -- Ring 3 (outer, r=1.47) sweeps continuously in X/Y/Z; Ring 2 (middle, r=1.33) pivots 360 deg
+  -- inside Ring 3; Ring 1 (inner, r=1.18) pivots 360 deg perpendicularly inside Ring 2.
+  -- Incommensurable frequencies sweep the full protective sphere while keeping scissor crossings
+  -- crisp and brief (<= 0.6s). Pure C-infinity time motion (zero pulse/target geometric jumps!).
   let
-    globalB =
+    frame3 =
       makePrecess3
-        (t * 0.44 + 2.86 - my * 0.14)
-        (t * 0.58 + 3.08 + mx * 0.18)
-        (t * 0.24 + 1.32)
+        (t * 0.37 + 0.96 - my * 0.14)
+        (t * 0.47 + 0.42 + mx * 0.18)
+        (t * 0.23 + 0.34)
+    frame2 = mountGimbalX frame3 0.42 (t * 0.86 + 1.18) 0.08
+    frame1 = mountGimbalZ frame2 0.56 (1.16 - t * 1.39) 0.07
     spin1 = t * 0.92 + 0.35
     spin2 = 1.15 - t * 0.64
     spin3 = t * 0.31 + 0.65
+    ring1 = spinBasis frame1 spin1
+    ring2 = spinBasis frame2 spin2
+    ring3 = spinBasis frame3 spin3
   in
     { bob
     , crystal
-    , ring1:
-        makeArmillaryBasis
-          globalB
-          0.08
-          0.0
-          0.06
-          (Math.cos (t * 0.96 + 0.4) * 0.37)
-          (Math.sin (t * 0.96 + 0.4) * 0.35)
-          spin1
-    , ring2:
-        makeArmillaryBasis
-          globalB
-          1.54
-          0.56
-          (-0.08)
-          (Math.cos (1.7 - t * 1.18) * 0.36)
-          (Math.sin (1.7 - t * 1.18) * 0.34)
-          spin2
-    , ring3:
-        makeArmillaryBasis
-          globalB
-          1.52
-          (-1.01)
-          0.08
-          (Math.cos (t * 0.78 + 2.4) * 0.35)
-          (Math.sin (t * 0.78 + 2.4) * 0.33)
-          spin3
+    , ring1
+    , ring2
+    , ring3
     , o1: spinOffset spin1 (vec3 0.015 0.005 (-0.008))
     , o2: spinOffset spin2 (vec3 (-0.016) (-0.006) 0.012)
     , o3: spinOffset spin3 (vec3 0.014 (-0.008) 0.018)
     , r1: 1.18
     , r2: 1.33
     , r3: 1.47
+    , conj: evalConjunction ring1 ring2 ring3
     }
 
 makeWaveRig :: Number -> Number -> Number -> Number -> Basis3 -> SceneRig
 makeWaveRig bob t mx my crystal =
-  -- Fluid spherical X/Y sweep with synchronized 120-degree 360-deg conical nutations across 3 near-orthogonal planes
+  -- Energetic 360-degree nested gimbals sweeping rapidly across X, Y, and Z around the prism
   let
-    globalB =
+    frame3 =
       makePrecess3
-        (t * 0.52 + 2.72 - my * 0.15)
-        (t * 0.68 + 2.96 + mx * 0.20)
-        (t * 0.29 + 1.24)
+        (t * 0.45 + 0.92 - my * 0.15)
+        (t * 0.59 + 0.48 + mx * 0.20)
+        (t * 0.28 + 0.30)
+    frame2 = mountGimbalX frame3 0.46 (t * 1.08 + 1.22) 0.06
+    frame1 = mountGimbalZ frame2 0.60 (1.12 - t * 1.72) 0.06
     spin1 = t * 1.24 + 0.25
     spin2 = 0.85 - t * 0.88
     spin3 = t * 0.46 + 0.45
+    ring1 = spinBasis frame1 spin1
+    ring2 = spinBasis frame2 spin2
+    ring3 = spinBasis frame3 spin3
   in
     { bob
     , crystal
-    , ring1:
-        makeArmillaryBasis
-          globalB
-          0.06
-          0.0
-          0.06
-          (Math.cos (t * 1.24) * 0.40)
-          (Math.sin (t * 1.24) * 0.38)
-          spin1
-    , ring2:
-        makeArmillaryBasis
-          globalB
-          1.55
-          0.58
-          (-0.06)
-          (Math.cos (t * 1.24 + 2.094) * 0.39)
-          (Math.sin (t * 1.24 + 2.094) * 0.37)
-          spin2
-    , ring3:
-        makeArmillaryBasis
-          globalB
-          1.53
-          (-0.99)
-          0.07
-          (Math.cos (t * 1.24 + 4.188) * 0.38)
-          (Math.sin (t * 1.24 + 4.188) * 0.36)
-          spin3
+    , ring1
+    , ring2
+    , ring3
     , o1: spinOffset spin1 (vec3 0.014 0.004 (-0.009))
     , o2: spinOffset spin2 (vec3 (-0.015) (-0.005) 0.011)
     , o3: spinOffset spin3 (vec3 0.013 (-0.007) 0.017)
     , r1: 1.16
     , r2: 1.30
     , r3: 1.44
+    , conj: evalConjunction ring1 ring2 ring3
     }
 
 makeForgeRig :: Number -> Number -> Number -> Number -> Basis3 -> SceneRig
 makeForgeRig bob t mx my crystal =
-  -- Crisp near-orthogonal astronomical gimbal planes with dynamic 3-axis precession and conical nutation
+  -- Stately heavy-brass astronomical 360-degree gimbals with measured sovereign sweep
   let
-    globalB =
+    frame3 =
       makePrecess3
-        (t * 0.34 + 2.90 - my * 0.12)
-        (t * 0.46 + 3.12 + mx * 0.16)
-        (t * 0.19 + 1.36)
+        (t * 0.29 + 1.02 - my * 0.12)
+        (t * 0.39 + 0.46 + mx * 0.16)
+        (t * 0.18 + 0.36)
+    frame2 = mountGimbalX frame3 0.36 (t * 0.68 + 1.24) 0.10
+    frame1 = mountGimbalZ frame2 0.50 (1.20 - t * 1.11) 0.09
     spin1 = t * 0.78 + 0.52
     spin2 = 0.78 - t * 0.56
     spin3 = t * 0.26 + 0.40
+    ring1 = spinBasis frame1 spin1
+    ring2 = spinBasis frame2 spin2
+    ring3 = spinBasis frame3 spin3
   in
     { bob
     , crystal
-    , ring1:
-        makeArmillaryBasis
-          globalB
-          0.05
-          0.0
-          0.05
-          (Math.cos (t * 0.74 + 0.2) * 0.28)
-          (Math.sin (t * 0.74 + 0.2) * 0.26)
-          spin1
-    , ring2:
-        makeArmillaryBasis
-          globalB
-          1.56
-          0.54
-          (-0.05)
-          (Math.cos (1.3 - t * 0.89) * 0.27)
-          (Math.sin (1.3 - t * 0.89) * 0.25)
-          spin2
-    , ring3:
-        makeArmillaryBasis
-          globalB
-          1.55
-          (-1.03)
-          0.06
-          (Math.cos (t * 0.62 + 2.1) * 0.26)
-          (Math.sin (t * 0.62 + 2.1) * 0.24)
-          spin3
+    , ring1
+    , ring2
+    , ring3
     , o1: spinOffset spin1 (vec3 0.014 0.004 (-0.006))
     , o2: spinOffset spin2 (vec3 (-0.014) (-0.005) 0.011)
     , o3: spinOffset spin3 (vec3 0.012 (-0.006) 0.016)
     , r1: 1.18
     , r2: 1.33
     , r3: 1.47
+    , conj: evalConjunction ring1 ring2 ring3
     }
 
 -- | Precompute rigid bases for the floating crystal and all 3 armillary rings once per pixel.
@@ -965,7 +946,7 @@ shadeInnerRing params rig rd hit =
     centerTrack = 1.0 - Math.smoothstep 0.004 0.014 absDy
     arcSymmetric = safePow (Math.abs (Math.cos theta)) 5.5
     arcSweep = safePow (Math.maxF 0.0 (Math.cos (theta * 2.0 - t * 2.4))) 10.0
-    etchedArc = (arcSymmetric * 0.95 + arcSweep * 0.70) * centerTrack * (0.82 + params.pulse * 1.15)
+    etchedArc = (arcSymmetric * 0.95 + arcSweep * 0.70) * centerTrack * (0.82 + params.pulse * 1.15 + rig.conj * 0.55)
 
     metalTint = mix3 darkPlatinum champagneGold (0.40 + bevelMask * 0.54 + nodeCollar * 0.65)
     bodyCol = scale3 lit.depthLit (mix3 obsidianMetal (mul3 lit.refl metalTint) (0.48 + 0.48 * lit.fresnel))
@@ -1025,7 +1006,7 @@ shadeMiddleRing params rig rd hit =
 
     -- Subtle vernier sweep illuminating the engraved ticks in champagne-gold & active target hue
     vernier = safePow (Math.maxF 0.0 (Math.cos (theta - t * 0.95))) 10.0
-    vernierGlow = scale3 ((vernier * 0.48 + studMask * 0.45 + octMark * 0.28) * (0.65 + params.pulse * 0.90) * lit.depthLit) (mix3 champagneGold accentLin 0.52)
+    vernierGlow = scale3 ((vernier * 0.48 + studMask * 0.45 + octMark * 0.28) * (0.65 + params.pulse * 0.90 + rig.conj * 0.48) * lit.depthLit) (mix3 champagneGold accentLin 0.52)
 
     metalTint = mix3 darkPlatinum champagneGold (0.56 + bevelMask * 0.34 + studMask * 0.40 + octMark * 0.24)
     bodyCol = scale3 (lit.depthLit * grooveShade) (mix3 obsidianMetal (mul3 lit.refl metalTint) (0.46 + 0.48 * lit.fresnel))
@@ -1083,7 +1064,7 @@ shadeOuterRing params rig rd hit =
 
     -- Warm champagne-gold Fresnel rim catchlight on lit side + jewel rivet on the 2 gimbal clasps
     goldRim = scale3 (lit.fresnel * (0.24 + 0.62 * lit.litSide) * (0.58 + bevelMask * 0.42) * lit.depthLit) champagneGold
-    claspGlow = scale3 (claspCore * (1.15 + params.pulse * 1.45) * (0.58 + 0.42 * lit.depthLit)) (mix3 champagneGold brightPhoton 0.65)
+    claspGlow = scale3 (claspCore * (1.15 + params.pulse * 1.45 + rig.conj * 0.55) * (0.58 + 0.42 * lit.depthLit)) (mix3 champagneGold brightPhoton 0.65)
   in
     add3 (add3 bodyCol (add3 goldSpec goldRim)) (add3 (add3 (scale3 1.18 lit.whiteCatch) (scale3 1.35 lit.rainbowCatch)) claspGlow)
 
@@ -1427,6 +1408,56 @@ evalOpticalBeams params relP wide =
   in
     add3 (add3 whiteBeam spectralFan) exitSpark
 
+-- | Ultra-delicate analytic protective-sphere shell contained cleanly inside the outer armillary ring:
+-- | keeps the 16-facet diamond crystal 100% razor-clear and avoids any sharp soap-bubble outline via
+-- | a smooth grazing feather (`smoothstep 0.0 0.24 ndv`), while breathing softly along the 3 tumbling
+-- | ring planes during orbital conjunction crossings and target switches.
+evalProtectiveField :: Params -> SceneRig -> Vec3 -> Vec3 -> Vec3 -> Number -> Vec3
+evalProtectiveField params rig accentLin ro rd maxDist =
+  let
+    center = vec3 0.0 rig.bob 0.0
+    oc = sub3 ro center
+    -- Flush with the outer armillary ring so the rings contain the protective sphere cleanly
+    rField = rig.r3 - 0.012
+    bF = dot3 oc rd
+    cF = dot3 oc oc - rField * rField
+    discF = bF * bF - cF
+  in
+    if discF <= 0.0 then
+      vec3 0.0 0.0 0.0
+    else
+      let
+        tF = negate bF - Math.sqrt (Math.maxF 0.0 discF)
+      in
+        if tF <= 0.1 || tF >= maxDist then
+          vec3 0.0 0.0 0.0
+        else
+          let
+            pF = sub3 (add3 ro (scale3 tF rd)) center
+            nF = scale3 (1.0 / rField) pF
+            ndv = Math.clampF (Math.abs (dot3 nF rd)) 0.0 1.0
+            -- Feathered grazing Fresnel halo: 0 over the crystal core, soft whisper near r3, 0 at silhouette (no hard bubble edge!)
+            edgeFeather = Math.smoothstep 0.0 0.24 ndv
+            rim = safePow (1.0 - ndv) 3.8 * edgeFeather
+            -- Delicate great-circle energy trails clinging to the 3 tumbling ring planes on the sphere
+            d1 = dot3 rig.ring1.ry pF
+            d2 = dot3 rig.ring2.ry pF
+            d3 = dot3 rig.ring3.ry pF
+            w1 = Math.exp (negate (d1 * d1 * 72.0))
+            w2 = Math.exp (negate (d2 * d2 * 72.0))
+            w3 = Math.exp (negate (d3 * d3 * 72.0))
+            ringWake = Math.minF 1.15 (w1 * 0.50 + w2 * 0.42 + w3 * 0.36) * safePow (1.0 - ndv) 1.5 * edgeFeather
+            -- Subtle harmonic shimmer modulated smoothly by conjunction crossings and target pulse
+            wave = 0.82 + 0.18 * Math.sin (vec3Y pF * 8.5 + vec3X pF * 4.8 - params.time * 2.1)
+            revive = 0.58 + rig.conj * 0.72 + params.pulse * 0.90
+            champagneGold = vec3 0.96 0.74 0.34
+            rimHue = mix3 champagneGold accentLin (0.44 + params.pulse * 0.30)
+            wakeHue = mix3 accentLin champagneGold (0.38 + rig.conj * 0.24)
+            rimCol = scale3 (rim * (0.048 + rig.conj * 0.072 + params.pulse * 0.105) * wave) rimHue
+            wakeCol = scale3 (ringWake * 0.042 * revive) wakeHue
+          in
+            add3 rimCol wakeCol
+
 -- | ACES filmic tone mapping with NaN-safe sRGB gamma encoding.
 toneMap :: Vec3 -> Vec3
 toneMap x =
@@ -1510,11 +1541,14 @@ shadePixel params uv =
           tLeave = Math.minF 9.0 (negate bDot + sqrtDisc)
           rig = makeSceneRig params
           march = raymarchBounded params rig ro rd tEnter tLeave 56
-          auraCol = scale3 (march.glow * (0.12 + params.pulse * 0.16)) (mix3 (vec3 0.22 0.56 1.0) accentLin 0.62)
+          auraCol = scale3 (march.glow * (0.12 + params.pulse * 0.16 + rig.conj * 0.06)) (mix3 (vec3 0.22 0.56 1.0) accentLin 0.62)
         in
           case march.hit of
             Nothing ->
-              add3 (add3 backdrop beams) auraCol
+              let
+                fieldCol = evalProtectiveField params rig accentLin ro rd tLeave
+              in
+                add3 (add3 (add3 backdrop beams) auraCol) fieldCol
             Just hit ->
               let
                 shaded =
@@ -1524,8 +1558,10 @@ shadePixel params uv =
                     shadeOrbitalRing params rig rd hit
                 -- Subtle volumetric scatter wrap so beams kiss the crystal and armillary edges cleanly
                 beamWrap = scale3 0.13 beams
+                -- Delicate front-shell ring wake only if the protective shell lies strictly in front of hit
+                fieldCol = evalProtectiveField params rig accentLin ro rd hit.dist
               in
-                add3 (add3 shaded beamWrap) (scale3 0.14 auraCol)
+                add3 (add3 (add3 shaded beamWrap) (scale3 0.14 auraCol)) fieldCol
 
     -- 4. Left-half obsidian contrast veil for razor-crisp Hero typography readability
     leftVeil = 1.0 - wide * 0.66 * (1.0 - Math.smoothstep 0.10 0.54 u)

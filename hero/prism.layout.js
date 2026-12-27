@@ -49,7 +49,7 @@ export const LAYOUT = {
       { name: "rz", psName: "rz", type: "vec3<f32>", offset: 32, size: 12, align: 16 }
     ]
   },
-  Rec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3: {
+  Rec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3_conj: {
     size: 272,
     align: 16,
     stride: 272,
@@ -65,7 +65,8 @@ export const LAYOUT = {
       { name: "o3", psName: "o3", type: "vec3<f32>", offset: 240, size: 12, align: 16 },
       { name: "r1", psName: "r1", type: "f32", offset: 252, size: 4, align: 4 },
       { name: "r2", psName: "r2", type: "f32", offset: 256, size: 4, align: 4 },
-      { name: "r3", psName: "r3", type: "f32", offset: 260, size: 4, align: 4 }
+      { name: "r3", psName: "r3", type: "f32", offset: 260, size: 4, align: 4 },
+      { name: "conj", psName: "conj", type: "f32", offset: 264, size: 4, align: 4 }
     ]
   },
   Rec_dist_pos_matId: {
@@ -278,7 +279,7 @@ export function unpackRec_rx_ry_rz(view, base = 0) {
   };
 }
 
-export function packRec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3(val, view, base = 0) {
+export function packRec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3_conj(val, view, base = 0) {
   view.setFloat32(base + 0, val.bob, true);
   packRec_rx_ry_rz(val.crystal, view, base + 16);
   packRec_rx_ry_rz(val.ring1, view, base + 64);
@@ -290,8 +291,9 @@ export function packRec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3(val, vie
   view.setFloat32(base + 252, val.r1, true);
   view.setFloat32(base + 256, val.r2, true);
   view.setFloat32(base + 260, val.r3, true);
+  view.setFloat32(base + 264, val.conj, true);
 }
-export function unpackRec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3(view, base = 0) {
+export function unpackRec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3_conj(view, base = 0) {
   return {
     bob: view.getFloat32(base + 0, true),
     crystal: unpackRec_rx_ry_rz(view, base + 16),
@@ -303,7 +305,8 @@ export function unpackRec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3(view, 
     o3: { value0: view.getFloat32(base + 240, true), value1: view.getFloat32(base + 240 + 4, true), value2: view.getFloat32(base + 240 + 8, true) },
     r1: view.getFloat32(base + 252, true),
     r2: view.getFloat32(base + 256, true),
-    r3: view.getFloat32(base + 260, true)
+    r3: view.getFloat32(base + 260, true),
+    conj: view.getFloat32(base + 264, true)
   };
 }
 
