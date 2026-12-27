@@ -1298,14 +1298,15 @@ a:hover {
 }
 
 .tab-origin.is-community {
-  color: #94a3b8;
-  background: rgba(148, 163, 184, 0.08);
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: #c4b5fd;
+  background: rgba(139, 92, 246, 0.14);
+  border: 1px solid rgba(167, 139, 250, 0.36);
 }
 
 .code-tab.is-active .tab-origin.is-community {
-  color: #cbd5e1;
-  border-color: rgba(203, 213, 225, 0.34);
+  color: #ddd6fe;
+  background: rgba(139, 92, 246, 0.22);
+  border-color: rgba(196, 181, 253, 0.52);
 }
 
 .tab-compiler {
