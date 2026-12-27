@@ -38,6 +38,33 @@ export const LAYOUT = {
       { name: "tail", psName: "tail", type: "f32", offset: 4, size: 4, align: 4 }
     ]
   },
+  Rec_rx_ry_rz: {
+    size: 48,
+    align: 16,
+    stride: 48,
+    addressSpace: "storage",
+    fields: [
+      { name: "rx", psName: "rx", type: "vec3<f32>", offset: 0, size: 12, align: 16 },
+      { name: "ry", psName: "ry", type: "vec3<f32>", offset: 16, size: 12, align: 16 },
+      { name: "rz", psName: "rz", type: "vec3<f32>", offset: 32, size: 12, align: 16 }
+    ]
+  },
+  Rec_bob_crystal_ring1_ring2_ring3_r1_r2_r3: {
+    size: 224,
+    align: 16,
+    stride: 224,
+    addressSpace: "storage",
+    fields: [
+      { name: "bob", psName: "bob", type: "f32", offset: 0, size: 4, align: 4 },
+      { name: "crystal", psName: "crystal", type: "Rec_rx_ry_rz", offset: 16, size: 48, align: 16 },
+      { name: "ring1", psName: "ring1", type: "Rec_rx_ry_rz", offset: 64, size: 48, align: 16 },
+      { name: "ring2", psName: "ring2", type: "Rec_rx_ry_rz", offset: 112, size: 48, align: 16 },
+      { name: "ring3", psName: "ring3", type: "Rec_rx_ry_rz", offset: 160, size: 48, align: 16 },
+      { name: "r1", psName: "r1", type: "f32", offset: 208, size: 4, align: 4 },
+      { name: "r2", psName: "r2", type: "f32", offset: 212, size: 4, align: 4 },
+      { name: "r3", psName: "r3", type: "f32", offset: 216, size: 4, align: 4 }
+    ]
+  },
   Rec_dist_pos_matId: {
     size: 32,
     align: 16,
@@ -109,6 +136,22 @@ export const LAYOUT = {
     fields: [
       { name: "pos", psName: "pos", type: "vec3<f32>", offset: 0, size: 12, align: 16 },
       { name: "thickness", psName: "thickness", type: "f32", offset: 12, size: 4, align: 4 }
+    ]
+  },
+  Rec_refl_fresnel_specTight_specBrushed_whiteCatch_rainbowCatch_depthLit_litSide: {
+    size: 80,
+    align: 16,
+    stride: 80,
+    addressSpace: "storage",
+    fields: [
+      { name: "refl", psName: "refl", type: "vec3<f32>", offset: 0, size: 12, align: 16 },
+      { name: "fresnel", psName: "fresnel", type: "f32", offset: 12, size: 4, align: 4 },
+      { name: "specTight", psName: "specTight", type: "f32", offset: 16, size: 4, align: 4 },
+      { name: "specBrushed", psName: "specBrushed", type: "f32", offset: 20, size: 4, align: 4 },
+      { name: "whiteCatch", psName: "whiteCatch", type: "vec3<f32>", offset: 32, size: 12, align: 16 },
+      { name: "rainbowCatch", psName: "rainbowCatch", type: "vec3<f32>", offset: 48, size: 12, align: 16 },
+      { name: "depthLit", psName: "depthLit", type: "f32", offset: 60, size: 4, align: 4 },
+      { name: "litSide", psName: "litSide", type: "f32", offset: 64, size: 4, align: 4 }
     ]
   }
 };
@@ -219,6 +262,42 @@ export function unpackRec_bead_tail(view, base = 0) {
   };
 }
 
+export function packRec_rx_ry_rz(val, view, base = 0) {
+  { const _v = readVec3(val.rx); view.setFloat32(base + 0, _v[0], true); view.setFloat32(base + 0 + 4, _v[1], true); view.setFloat32(base + 0 + 8, _v[2], true); }
+  { const _v = readVec3(val.ry); view.setFloat32(base + 16, _v[0], true); view.setFloat32(base + 16 + 4, _v[1], true); view.setFloat32(base + 16 + 8, _v[2], true); }
+  { const _v = readVec3(val.rz); view.setFloat32(base + 32, _v[0], true); view.setFloat32(base + 32 + 4, _v[1], true); view.setFloat32(base + 32 + 8, _v[2], true); }
+}
+export function unpackRec_rx_ry_rz(view, base = 0) {
+  return {
+    rx: { value0: view.getFloat32(base + 0, true), value1: view.getFloat32(base + 0 + 4, true), value2: view.getFloat32(base + 0 + 8, true) },
+    ry: { value0: view.getFloat32(base + 16, true), value1: view.getFloat32(base + 16 + 4, true), value2: view.getFloat32(base + 16 + 8, true) },
+    rz: { value0: view.getFloat32(base + 32, true), value1: view.getFloat32(base + 32 + 4, true), value2: view.getFloat32(base + 32 + 8, true) }
+  };
+}
+
+export function packRec_bob_crystal_ring1_ring2_ring3_r1_r2_r3(val, view, base = 0) {
+  view.setFloat32(base + 0, val.bob, true);
+  packRec_rx_ry_rz(val.crystal, view, base + 16);
+  packRec_rx_ry_rz(val.ring1, view, base + 64);
+  packRec_rx_ry_rz(val.ring2, view, base + 112);
+  packRec_rx_ry_rz(val.ring3, view, base + 160);
+  view.setFloat32(base + 208, val.r1, true);
+  view.setFloat32(base + 212, val.r2, true);
+  view.setFloat32(base + 216, val.r3, true);
+}
+export function unpackRec_bob_crystal_ring1_ring2_ring3_r1_r2_r3(view, base = 0) {
+  return {
+    bob: view.getFloat32(base + 0, true),
+    crystal: unpackRec_rx_ry_rz(view, base + 16),
+    ring1: unpackRec_rx_ry_rz(view, base + 64),
+    ring2: unpackRec_rx_ry_rz(view, base + 112),
+    ring3: unpackRec_rx_ry_rz(view, base + 160),
+    r1: view.getFloat32(base + 208, true),
+    r2: view.getFloat32(base + 212, true),
+    r3: view.getFloat32(base + 216, true)
+  };
+}
+
 export function packRec_dist_pos_matId(val, view, base = 0) {
   view.setFloat32(base + 0, val.dist, true);
   { const _v = readVec3(val.pos); view.setFloat32(base + 16, _v[0], true); view.setFloat32(base + 16 + 4, _v[1], true); view.setFloat32(base + 16 + 8, _v[2], true); }
@@ -322,6 +401,29 @@ export function unpackRec_pos_thickness(view, base = 0) {
   return {
     pos: { value0: view.getFloat32(base + 0, true), value1: view.getFloat32(base + 0 + 4, true), value2: view.getFloat32(base + 0 + 8, true) },
     thickness: view.getFloat32(base + 12, true)
+  };
+}
+
+export function packRec_refl_fresnel_specTight_specBrushed_whiteCatch_rainbowCatch_depthLit_litSide(val, view, base = 0) {
+  { const _v = readVec3(val.refl); view.setFloat32(base + 0, _v[0], true); view.setFloat32(base + 0 + 4, _v[1], true); view.setFloat32(base + 0 + 8, _v[2], true); }
+  view.setFloat32(base + 12, val.fresnel, true);
+  view.setFloat32(base + 16, val.specTight, true);
+  view.setFloat32(base + 20, val.specBrushed, true);
+  { const _v = readVec3(val.whiteCatch); view.setFloat32(base + 32, _v[0], true); view.setFloat32(base + 32 + 4, _v[1], true); view.setFloat32(base + 32 + 8, _v[2], true); }
+  { const _v = readVec3(val.rainbowCatch); view.setFloat32(base + 48, _v[0], true); view.setFloat32(base + 48 + 4, _v[1], true); view.setFloat32(base + 48 + 8, _v[2], true); }
+  view.setFloat32(base + 60, val.depthLit, true);
+  view.setFloat32(base + 64, val.litSide, true);
+}
+export function unpackRec_refl_fresnel_specTight_specBrushed_whiteCatch_rainbowCatch_depthLit_litSide(view, base = 0) {
+  return {
+    refl: { value0: view.getFloat32(base + 0, true), value1: view.getFloat32(base + 0 + 4, true), value2: view.getFloat32(base + 0 + 8, true) },
+    fresnel: view.getFloat32(base + 12, true),
+    specTight: view.getFloat32(base + 16, true),
+    specBrushed: view.getFloat32(base + 20, true),
+    whiteCatch: { value0: view.getFloat32(base + 32, true), value1: view.getFloat32(base + 32 + 4, true), value2: view.getFloat32(base + 32 + 8, true) },
+    rainbowCatch: { value0: view.getFloat32(base + 48, true), value1: view.getFloat32(base + 48 + 4, true), value2: view.getFloat32(base + 48 + 8, true) },
+    depthLit: view.getFloat32(base + 60, true),
+    litSide: view.getFloat32(base + 64, true)
   };
 }
 

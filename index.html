@@ -62,7 +62,7 @@
       <div class="hero-copy">
         <div class="hero-eyebrow">
           <span class="eyebrow-gem" aria-hidden="true"></span>
-          <span>Strongly-Typed Functional Programming &middot; Act II</span>
+          <span>Strongly-Typed Functional Programming &middot; Multi-Target</span>
         </div>
 
         <h1 class="manifesto">
@@ -129,42 +129,20 @@
           </p>
         </div>
 
-        <div id="playground-app" class="pg-shell" data-view="single">
-          <!-- Presets & View Mode Bar -->
+        <div id="playground-app" class="pg-shell">
+          <!-- Clean Single-Line Toolbar: Example Selector + Share -->
           <div class="pg-toolbar">
-            <div class="pg-presets-groups">
-              <div class="pg-presets-wrap">
-                <span class="pg-label">Act II:</span>
-                <div id="pg-presets-act2" class="pg-presets" role="group" aria-label="Act II showcase examples"></div>
-              </div>
-              <div class="pg-presets-wrap">
-                <span class="pg-label">Try PureScript:</span>
-                <div id="pg-presets-official" class="pg-presets" role="group" aria-label="Official Try PureScript examples"></div>
-              </div>
+            <div class="pg-example-bar">
+              <label for="pg-example-select" class="pg-label">Example</label>
+              <select id="pg-example-select" class="pg-select pg-example-select" aria-label="Choose PureScript example"></select>
+              <span id="pg-preset-desc" class="pg-preset-desc"></span>
             </div>
             <div class="pg-actions-right">
-              <div class="pg-view-toggle" role="group" aria-label="Output layout mode">
-                <button type="button" class="pg-view-btn is-active" data-pg-view="single">Single</button>
-                <button type="button" class="pg-view-btn" data-pg-view="compare">Compare 2</button>
-                <button type="button" class="pg-view-btn" data-pg-view="matrix">4x Matrix</button>
-              </div>
-              <select id="pg-compare-select" class="pg-select" aria-label="Second comparison target" style="display: none;">
-                <option value="js">vs JavaScript (purjs)</option>
-                <option value="erlang">vs Erlang (backend-erl)</option>
-                <option value="rust" selected>vs Rust (purust)</option>
-                <option value="scheme">vs Scheme (purescm)</option>
-                <option value="wgsl">vs WGSL (purwgsl)</option>
-                <option value="go">vs Go (gopurs)</option>
-                <option value="python">vs Python (pypurs)</option>
-                <option value="php">vs PHP (phpurs)</option>
-              </select>
               <button type="button" id="pg-share-btn" class="pg-action-btn" title="Copy a zero-database shareable link">Share URL</button>
             </div>
           </div>
 
-          <p id="pg-preset-desc" class="pg-preset-desc"></p>
-
-          <!-- Target Language Tabs -->
+          <!-- Target Language Tabs (4x2 rainbow grid, JS first) -->
           <div id="code-target-tabs" class="code-tabs" role="tablist" aria-label="Choose target compiler"></div>
 
           <!-- Main Editor + Live Outputs Workspace -->
@@ -341,19 +319,19 @@
       </div>
     </section>
 
-    <!-- Section 3: Open Act II Architecture & Ecosystem Maturity -->
+    <!-- Section 3: Open Multi-Target Architecture & Ecosystem Maturity -->
     <section id="architecture" class="section">
       <div class="container">
         <div class="section-header">
           <div class="section-kicker">Open Compiler Ecosystem &middot; Transparent Maturity</div>
           <h2 class="section-title">One typed IR. Shared optimizer. Community-owned backends.</h2>
           <p class="section-lead">
-            Act II is built on open, composable compiler infrastructure shared across the entire community: official and self-hosted frontends feed a common typed CoreFn intermediate representation and Arista's <code>purescript-backend-optimizer</code>, letting every target benefit from the same functional optimizations.
+            PureScript's multi-target ecosystem is built on open, composable compiler infrastructure shared across the community: official and self-hosted frontends feed a common typed CoreFn intermediate representation and Arista's <code>purescript-backend-optimizer</code>, letting every target benefit from the same functional optimizations.
           </p>
         </div>
 
         <!-- Visual Pipeline Diagram -->
-        <div class="arch-pipeline" role="region" aria-label="PureScript Act II compiler architecture">
+        <div class="arch-pipeline" role="region" aria-label="PureScript multi-target compiler architecture">
           <div class="arch-stage">
             <div class="arch-step">01 &middot; Source</div>
             <h3>Standard PureScript</h3>
@@ -385,7 +363,7 @@
                 <span><code>purerl</code> &amp; <code>purescript-backend-erl</code> (id3as), <code>purescm</code></span>
               </div>
               <div class="arch-tier">
-                <span class="target-badge is-active">Act II Wave</span>
+                <span class="target-badge is-active">Native &amp; GPU</span>
                 <span><code>purjs</code>, <code>purust</code>, <code>gopurs</code>, <code>pypurs</code>, <code>phpurs</code>, <code>purwgsl</code>, <code>octopurs</code></span>
               </div>
             </div>
@@ -541,7 +519,7 @@
               Precompiled standalone <code>purs</code> releases are published for macOS, Linux, and Windows, with first-class LSP plugins for VS Code, Neovim, Emacs, and Helix.
             </p>
             <p>
-              Ready to explore Act II backends? Plug into Erlang/BEAM (<a href="https://github.com/id3as/purescript-backend-erl">purescript-backend-erl</a> / <a href="https://github.com/purerl/purerl">purerl</a>), zero-GHC ES2022+ JS (<a href="https://github.com/0x000000000000000000001/purjs">purjs</a>), WebGPU (<a href="https://github.com/0x000000000000000000001/purwgsl">purwgsl</a>), or multi-tier Desktop &amp; Server apps (<a href="https://github.com/0x000000000000000000001/octopurs">octopurs</a>).
+              Ready to explore community backends? Plug into Erlang/BEAM (<a href="https://github.com/id3as/purescript-backend-erl">purescript-backend-erl</a> / <a href="https://github.com/purerl/purerl">purerl</a>), zero-GHC ES2022+ JS (<a href="https://github.com/0x000000000000000000001/purjs">purjs</a>), WebGPU (<a href="https://github.com/0x000000000000000000001/purwgsl">purwgsl</a>), or multi-tier Desktop &amp; Server apps (<a href="https://github.com/0x000000000000000000001/octopurs">octopurs</a>).
             </p>
 
             <div class="inline-links">

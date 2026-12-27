@@ -128,7 +128,7 @@ main :: Effect Unit
 main = do
   let disk = Circle 3.0
   let panel = Rect 4.0 6.5
-  log (greet { name: "PureScript Act II", role: "multi-target" })
+  log (greet { name: "PureScript", role: "multi-target" })
   log ("Circle area = " <> show (area disk))
   log ("Rect area   = " <> show (area panel))
 `,
@@ -271,7 +271,7 @@ main :: Effect Unit
 main = do
   log (describeOrder Draft)
   log (describeOrder (Paid 4200))
-  log (describeOrder (Shipped "PS-ACT-II"))
+  log (describeOrder (Shipped "PS-4200"))
 `,
     },
     {
@@ -1203,8 +1203,6 @@ PureScript."""
       this.reqSeq = 0;
       this.debounceTimer = null;
       this.activeTarget = 'js';
-      this.compareTarget = 'rust';
-      this.viewMode = 'single'; // 'single' | 'compare' | 'matrix'
       this.activePreset = 'adts';
       this.lastOutputs = {};
       this.lastModuleName = 'Main';
@@ -1222,12 +1220,9 @@ PureScript."""
         gutter: document.getElementById('pg-gutter'),
         loader: document.getElementById('pg-loader'),
         loaderText: document.getElementById('pg-loader-text'),
-        presetsAct2: document.getElementById('pg-presets-act2'),
-        presetsOfficial: document.getElementById('pg-presets-official'),
+        exampleSelect: document.getElementById('pg-example-select'),
         presetDesc: document.getElementById('pg-preset-desc'),
         tabs: document.getElementById('code-target-tabs'),
-        viewBtns: document.querySelectorAll('[data-pg-view]'),
-        compareSelect: document.getElementById('pg-compare-select'),
         statusDot: document.getElementById('pg-status-dot'),
         statusText: document.getElementById('pg-status-text'),
         timingBadge: document.getElementById('pg-timing-badge'),
@@ -1318,9 +1313,9 @@ PureScript."""
         this.els.editor.focus({ preventScroll: true });
         // Place caret on an inviting editable line (e.g. inside greet or line 1)
         const val = this.els.editor.value;
-        const idx = val.indexOf('"PureScript Act II"');
+        const idx = val.indexOf('"PureScript"');
         if (idx >= 0) {
-          this.els.editor.setSelectionRange(idx + 1, idx + 18);
+          this.els.editor.setSelectionRange(idx + 1, idx + 11);
         }
       } catch (_) {}
       if (this.els.editorWindow) {
@@ -1407,10 +1402,6 @@ PureScript."""
           this.activePreset = '';
           this.els.editor.value = shared.code;
           if (shared.target && TARGETS_META[shared.target]) this.activeTarget = shared.target;
-          if (shared.compare && TARGETS_META[shared.compare]) this.compareTarget = shared.compare;
-          if (shared.view === 'single' || shared.view === 'compare' || shared.view === 'matrix') {
-            this.viewMode = shared.view;
-          }
           this.syncControls();
           this.updateGutter();
           this.updateHighlight();
@@ -1451,19 +1442,10 @@ PureScript."""
         }
       });
 
-      this.els.viewBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          this.viewMode = btn.dataset.pgView;
-          this.syncControls();
-          this.bootAndCompile();
-          this.compileNow();
-        });
-      });
-
-      if (this.els.compareSelect) {
-        this.els.compareSelect.addEventListener('change', () => {
-          this.compareTarget = this.els.compareSelect.value;
-          this.compileNow();
+      if (this.els.exampleSelect) {
+        this.els.exampleSelect.addEventListener('change', () => {
+          const val = this.els.exampleSelect.value;
+          if (val) this.loadPreset(val, true);
         });
       }
 
@@ -1473,8 +1455,6 @@ PureScript."""
             const encoded = await encodeShareState({
               code: this.els.editor.value,
               target: this.activeTarget,
-              compare: this.compareTarget,
-              view: this.viewMode,
             });
             const url = window.location.origin + window.location.pathname + '#playground&ps=' + encoded;
             window.history.replaceState(null, '', '#playground&ps=' + encoded);
@@ -1542,21 +1522,25 @@ PureScript."""
     }
 
     renderPresets() {
-      const mount = (container, list) => {
-        if (!container) return;
-        container.innerHTML = '';
-        list.forEach((p) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'pg-preset-btn' + (p.id === this.activePreset ? ' is-active' : '');
-          btn.dataset.preset = p.id;
-          btn.textContent = p.label;
-          btn.addEventListener('click', () => this.loadPreset(p.id, true));
-          container.appendChild(btn);
+      const sel = this.els.exampleSelect;
+      if (!sel) return;
+      sel.innerHTML = '';
+
+      const addGroup = (label, items) => {
+        const og = document.createElement('optgroup');
+        og.label = label;
+        items.forEach((p) => {
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = p.label;
+          og.appendChild(opt);
         });
+        sel.appendChild(og);
       };
-      mount(this.els.presetsAct2, PRESETS.filter((p) => p.group === 'act2'));
-      mount(this.els.presetsOfficial, PRESETS.filter((p) => p.group === 'official'));
+
+      addGroup('Multi-Target, Desktop & GPU', PRESETS.filter((p) => p.group === 'act2'));
+      addGroup('Classic Try PureScript Examples', PRESETS.filter((p) => p.group === 'official'));
+      sel.value = this.activePreset || 'adts';
     }
 
     renderTargetTabs() {
@@ -1598,7 +1582,7 @@ PureScript."""
         this.els.editor.value = preset.code;
       }
 
-      if (preset.defaultTarget && this.viewMode === 'single') {
+      if (preset.defaultTarget) {
         this.activeTarget = preset.defaultTarget;
         if (this.onTargetChange) this.onTargetChange(this.activeTarget, false);
       }
@@ -1616,9 +1600,6 @@ PureScript."""
     setTarget(targetId, notifyParent) {
       if (!TARGETS_META[targetId]) return;
       this.activeTarget = targetId;
-      if (this.compareTarget === targetId) {
-        this.compareTarget = targetId === 'rust' ? 'erlang' : 'rust';
-      }
       this.syncControls();
       if (notifyParent && this.onTargetChange) {
         this.onTargetChange(targetId, true);
@@ -1629,22 +1610,14 @@ PureScript."""
     }
 
     syncControls() {
-      document.querySelectorAll('.pg-preset-btn').forEach((b) => {
-        b.classList.toggle('is-active', b.dataset.preset === this.activePreset);
-      });
+      if (this.els.exampleSelect && this.activePreset) {
+        this.els.exampleSelect.value = this.activePreset;
+      }
       document.querySelectorAll('#code-target-tabs .code-tab').forEach((b) => {
         const active = b.dataset.target === this.activeTarget;
         b.classList.toggle('is-active', active);
         b.setAttribute('aria-selected', active ? 'true' : 'false');
       });
-      this.els.viewBtns.forEach((b) => {
-        b.classList.toggle('is-active', b.dataset.pgView === this.viewMode);
-      });
-      if (this.els.compareSelect) {
-        this.els.compareSelect.value = this.compareTarget;
-        this.els.compareSelect.style.display = this.viewMode === 'compare' ? 'inline-flex' : 'none';
-      }
-      this.els.root.dataset.view = this.viewMode;
     }
 
     updateGutter() {
@@ -1661,13 +1634,6 @@ PureScript."""
     }
 
     getRequestedTargets() {
-      if (this.viewMode === 'matrix') return ['js', 'rust', 'go', 'erlang'];
-      if (this.viewMode === 'compare') {
-        return this.activeTarget === this.compareTarget
-          ? [this.activeTarget]
-          : [this.activeTarget, this.compareTarget];
-      }
-      // In WGSL single mode, also compile JS when CPU parity mode is active or shader preset loaded
       if (this.activeTarget === 'wgsl' && this.shaderPreview.mode === 'cpu') {
         return ['wgsl', 'js'];
       }
@@ -1724,17 +1690,12 @@ PureScript."""
         this.lastOutputs[k] = Object.assign({ moduleName: this.lastModuleName }, v);
       });
 
-      const shownTargets = this.viewMode === 'matrix'
-        ? ['js', 'rust', 'go', 'erlang']
-        : this.viewMode === 'compare'
-          ? (this.activeTarget === this.compareTarget ? [this.activeTarget] : [this.activeTarget, this.compareTarget])
-          : [this.activeTarget];
-
+      const shownTargets = [this.activeTarget];
       this.renderOutputPanels(shownTargets, msg.outputs || {});
 
-      const primaryOut = (msg.outputs && msg.outputs[shownTargets[0]]) || {};
+      const primaryOut = (msg.outputs && msg.outputs[this.activeTarget]) || {};
       const muTxt = msg.muCached ? 'mu cached (0 ms)' : `mu ${msg.muMs} ms`;
-      const beTxt = primaryOut.ms != null ? `${TARGETS_META[shownTargets[0]].compiler} ${primaryOut.ms} ms` : '';
+      const beTxt = primaryOut.ms != null ? `${TARGETS_META[this.activeTarget].compiler} ${primaryOut.ms} ms` : '';
       if (this.els.timingBadge) {
         this.els.timingBadge.textContent = `${muTxt} · ${beTxt} · 0 server calls`;
       }
@@ -1742,11 +1703,11 @@ PureScript."""
         primaryOut.ok ? 'ok' : 'error',
         primaryOut.ok
           ? `Compiled ${msg.moduleName} locally (${msg.moduleCount} stdlib modules loaded)`
-          : `${TARGETS_META[shownTargets[0]].compiler}: ${primaryOut.error || 'compile error'}`
+          : `${TARGETS_META[this.activeTarget].compiler}: ${primaryOut.error || 'compile error'}`
       );
 
-      // Live JS execution when JS tab is visible in single mode
-      const showJsRunner = this.viewMode === 'single' && this.activeTarget === 'js' && primaryOut.ok && primaryOut.runnableBundle;
+      // Live JS execution when JavaScript tab is active
+      const showJsRunner = this.activeTarget === 'js' && primaryOut.ok && primaryOut.runnableBundle;
       if (this.els.jsRunnerWrap) {
         this.els.jsRunnerWrap.hidden = !showJsRunner;
       }
@@ -1757,7 +1718,6 @@ PureScript."""
       // Live WebGPU / CPU JS Shader Preview when WGSL output is a fragment shader
       const wgslOut = msg.outputs && msg.outputs.wgsl;
       const isLiveFragment =
-        this.viewMode === 'single' &&
         this.activeTarget === 'wgsl' &&
         wgslOut &&
         wgslOut.ok &&
@@ -1905,7 +1865,7 @@ PureScript."""
 
     renderOutputPanels(targets, outputs) {
       if (!this.els.outputsWrap) return;
-      this.els.outputsWrap.className = 'pg-outputs is-' + this.viewMode;
+      this.els.outputsWrap.className = 'pg-outputs is-single';
       this.els.outputsWrap.innerHTML = '';
 
       targets.forEach((tid) => {

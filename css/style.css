@@ -1107,23 +1107,22 @@ a:hover {
 .pg-toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(16, 22, 38, 0.55);
+  border: 1px solid var(--border);
 }
 
-.pg-presets-groups {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex: 1 1 560px;
-}
-
-.pg-presets-wrap {
+.pg-example-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
 }
 
 .pg-label {
@@ -1132,7 +1131,25 @@ a:hover {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-dim);
-  min-width: 108px;
+}
+
+.pg-example-select {
+  min-width: 230px;
+  padding: 7px 12px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pg-preset-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1;
 }
 
 .pg-presets {

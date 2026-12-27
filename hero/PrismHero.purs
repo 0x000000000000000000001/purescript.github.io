@@ -96,6 +96,26 @@ type CometEnvelope =
   , tail :: Number
   }
 
+-- | Precomputed 3x3 orthonormal rotation basis (World -> Local) stored as rows.
+-- | Hoists all per-frame trig out of the 56-step raymarch loop for sub-2ms Metal WebGPU frames.
+type Basis3 =
+  { rx :: Vec3
+  , ry :: Vec3
+  , rz :: Vec3
+  }
+
+-- | Precomputed per-frame rigid transforms and radii for the crystal and 3 concentric armillary rings.
+type SceneRig =
+  { bob :: Number
+  , crystal :: Basis3
+  , ring1 :: Basis3
+  , ring2 :: Basis3
+  , ring3 :: Basis3
+  , r1 :: Number
+  , r2 :: Number
+  , r3 :: Number
+  }
+
 -- | Smooth polynomial minimum (Inigo Quilez) for subtle optical bevels and blending.
 smin :: Number -> Number -> Number -> Number
 smin a b k =
@@ -133,13 +153,157 @@ rotY a (Vec3 x y z) =
   in
     vec3 (c * x + s * z) y (negate s * x + c * z)
 
-rotZ :: Number -> Vec3 -> Vec3
-rotZ a (Vec3 x y z) =
+rotXCS :: Number -> Number -> Vec3 -> Vec3
+rotXCS c s (Vec3 x y z) = vec3 x (c * y - s * z) (s * y + c * z)
+
+rotYCS :: Number -> Number -> Vec3 -> Vec3
+rotYCS c s (Vec3 x y z) = vec3 (c * x + s * z) y ((0.0 - s) * x + c * z)
+
+rotZCS :: Number -> Number -> Vec3 -> Vec3
+rotZCS c s (Vec3 x y z) = vec3 (c * x - s * y) (s * x + c * y) z
+
+-- | Apply orthonormal World -> Local rotation basis using 3 hardware dot products (zero trig).
+applyBasis :: Basis3 -> Vec3 -> Vec3
+applyBasis b p = vec3 (dot3 b.rx p) (dot3 b.ry p) (dot3 b.rz p)
+
+-- | Transpose-apply Local -> World rotation for transforming local ring tangents back to world space.
+applyBasisT :: Basis3 -> Vec3 -> Vec3
+applyBasisT b v =
+  add3
+    (add3 (scale3 (vec3X v) b.rx) (scale3 (vec3Y v) b.ry))
+    (scale3 (vec3Z v) b.rz)
+
+-- | Construct a true 3D gyroscopic precession + nutation + axial-spin rotation basis (World -> Local).
+-- | Applies world-Y precession BEFORE the X/Z tilt so the ring's tilted orbital plane genuinely tumbles
+-- | in 3D space, then applies local-Y axial spin so nodes and engraved graduations glide along the ring.
+makeGyroBasis :: Number -> Number -> Number -> Number -> Basis3
+makeGyroBasis precessY tiltX tiltZ spinA =
   let
-    c = Math.cos a
-    s = Math.sin a
+    cp = Math.cos precessY
+    sp = Math.sin precessY
+    cx = Math.cos tiltX
+    sx = Math.sin tiltX
+    cz = Math.cos tiltZ
+    sz = Math.sin tiltZ
+    ca = Math.cos spinA
+    sa = Math.sin spinA
+    xf v = rotYCS ca sa (rotZCS cz sz (rotXCS cx sx (rotYCS cp sp v)))
+    c0 = xf (vec3 1.0 0.0 0.0)
+    c1 = xf (vec3 0.0 1.0 0.0)
+    c2 = xf (vec3 0.0 0.0 1.0)
   in
-    vec3 (c * x - s * y) (s * x + c * y) z
+    { rx: vec3 (vec3X c0) (vec3X c1) (vec3X c2)
+    , ry: vec3 (vec3Y c0) (vec3Y c1) (vec3Y c2)
+    , rz: vec3 (vec3Z c0) (vec3Z c1) (vec3Z c2)
+    }
+
+makeClassicRig :: Number -> Number -> Number -> Number -> Number -> Basis3 -> SceneRig
+makeClassicRig bob t mx my p crystal =
+  -- Luxury 3-ring Arcane/Hextech precision armillary sphere:
+  -- Inner (R=1.18), counter-rotating Middle (R=1.33), slow majestic Outer (R=1.47).
+  -- Phases chosen so all 3 tilted planes stay widely open and mutually crossed across all timestamps.
+  -- Subtracting pulse on positive-speed angles gives a smooth forward acceleration burst during pulse decay!
+  { bob
+  , crystal
+  , ring1:
+      makeGyroBasis
+        (t * 0.58 - p * 0.34 + 1.55 + mx * 0.20)
+        (0.78 + Math.sin (t * 0.53) * 0.14)
+        (0.44 + Math.cos (t * 0.41) * 0.10)
+        (t * 1.18 - p * 0.68 + 0.38)
+  , ring2:
+      makeGyroBasis
+        (0.35 - t * 0.44 + p * 0.28 - mx * 0.16)
+        (0.96 + Math.cos (t * 0.39 + 0.7) * 0.13)
+        (Math.sin (t * 0.47) * 0.10 - 0.42)
+        (1.12 - t * 0.74 + p * 0.44)
+  , ring3:
+      makeGyroBasis
+        (t * 0.24 - p * 0.18 + 0.70 + mx * 0.12)
+        (0.62 + Math.sin (t * 0.29 + 1.4) * 0.10 - my * 0.10)
+        (Math.cos (t * 0.33) * 0.08 - 0.26)
+        (t * 0.32 - p * 0.24 + 0.65)
+  , r1: 1.18
+  , r2: 1.33
+  , r3: 1.47
+  }
+
+makeWaveRig :: Number -> Number -> Number -> Number -> Number -> Basis3 -> SceneRig
+makeWaveRig bob t mx my p crystal =
+  -- Tighter harmonized 1 : -2 : 1 orbital resonance with fluid wave nutation
+  { bob
+  , crystal
+  , ring1:
+      makeGyroBasis
+        (t * 0.76 - p * 0.40 + 1.15 + mx * 0.22)
+        (0.68 + Math.sin (t * 1.15) * 0.16)
+        (0.38 + Math.cos (t * 0.95) * 0.12)
+        (t * 1.52 - p * 0.80 + 0.25)
+  , ring2:
+      makeGyroBasis
+        (1.95 - t * 0.76 + p * 0.36 - mx * 0.18)
+        (0.88 + Math.sin (t * 1.15 + 2.094) * 0.16)
+        (Math.cos (t * 0.95 + 2.094) * 0.12 - 0.40)
+        (0.85 - t * 1.14 + p * 0.56)
+  , ring3:
+      makeGyroBasis
+        (t * 0.38 - p * 0.22 + 0.55 + mx * 0.14)
+        (0.56 + Math.sin (t * 1.15 + 4.188) * 0.12 - my * 0.10)
+        (Math.cos (t * 0.95 + 4.188) * 0.09 - 0.24)
+        (t * 0.56 - p * 0.32 + 0.45)
+  , r1: 1.16
+  , r2: 1.30
+  , r3: 1.44
+  }
+
+makeForgeRig :: Number -> Number -> Number -> Number -> Number -> Basis3 -> SceneRig
+makeForgeRig bob t mx my p crystal =
+  -- Counter-locked precision astronomical gimbal angles (meridian, ecliptic, oblique horizon)
+  { bob
+  , crystal
+  , ring1:
+      makeGyroBasis
+        (t * 0.52 - p * 0.30 + 0.48 + mx * 0.18)
+        (1.26 + Math.sin (t * 0.35) * 0.06)
+        (0.18 + Math.cos (t * 0.35) * 0.05)
+        (t * 0.96 - p * 0.54 + 0.52)
+  , ring2:
+      makeGyroBasis
+        (1.57 - t * 0.38 + p * 0.24 - mx * 0.16)
+        (0.32 + Math.cos (t * 0.31) * 0.07)
+        (Math.sin (t * 0.31) * 0.06 - 0.46)
+        (0.78 - t * 0.68 + p * 0.40)
+  , ring3:
+      makeGyroBasis
+        (t * 0.20 - p * 0.16 + 0.82 + mx * 0.12)
+        (0.84 + Math.sin (t * 0.24 + 1.1) * 0.06 - my * 0.09)
+        (Math.cos (t * 0.27) * 0.05 - 0.32)
+        (t * 0.28 - p * 0.20 + 0.40)
+  , r1: 1.18
+  , r2: 1.33
+  , r3: 1.47
+  }
+
+-- | Precompute rigid bases for the floating crystal and all 3 concentric armillary rings once per pixel.
+makeSceneRig :: Params -> SceneRig
+makeSceneRig params =
+  let
+    t = params.time
+    bob = Math.sin (t * 1.15) * 0.055
+    mx = Math.clampF (vec2X params.mouse) (0.0 - 1.0) 1.0
+    my = Math.clampF (vec2Y params.mouse) (0.0 - 1.0) 1.0
+    p = params.pulse
+
+    -- Crystal frame matches exact original levitating spin + gentle mouse parallax
+    cSpin = t * 0.36 + mx * 0.36 + p * 0.16
+    cTiltX = 0.18 + Math.sin (t * 0.55) * 0.06 - my * 0.16
+    cTiltZ = Math.cos (t * 0.45) * 0.04 - 0.13
+    crystal = makeGyroBasis 0.0 cTiltX cTiltZ cSpin
+  in
+    case params.mode of
+      ClassicPrism -> makeClassicRig bob t mx my p crystal
+      DispersionWave -> makeWaveRig bob t mx my p crystal
+      LatticeForge -> makeForgeRig bob t mx my p crystal
 
 -- | Safe power helper preventing NaN on zero or negative bases in WGSL.
 safePow :: Number -> Number -> Number
@@ -188,14 +352,19 @@ instance Sdf OctaCrystal where
     in
       dCut - bevel * 0.25
 
--- | Precision optical orbital ring (beveled torus in XZ plane).
+-- | Precision machined chamfered armillary ring band in local XZ plane.
+-- | Rounded rectangular horological cross-section (exact Lipschitz <= 1) catches crisp bevel glints.
 instance Sdf OrbitalRing where
   evalSdf (OrbitalRing center major minor) p =
     let
       q = sub3 p center
       ring = length2 (vec2 (vec3X q) (vec3Z q)) - major
+      dx = Math.abs ring - minor * 1.02
+      dy = Math.abs (vec3Y q) - minor * 0.52
+      dOut = length2 (vec2 (Math.maxF dx 0.0) (Math.maxF dy 0.0))
+      dIn = Math.minF (Math.maxF dx dy) 0.0
     in
-      length2 (vec2 ring (vec3Y q)) - minor
+      dOut + dIn - minor * 0.36
 
 pickClosest :: Sample -> Sample -> Sample
 pickClosest a b = if a.d < b.d then a else b
@@ -218,27 +387,12 @@ cometParts phase headSharp tailDecay =
   in
     { bead, tail }
 
--- | Transform point into the crystal's slowly levitating, tilted local frame.
-toCrystalFrame :: Params -> Vec3 -> Vec3
-toCrystalFrame params p =
+-- | Crystal-only SDF evaluated with precomputed SceneRig (zero per-step trig).
+evalCrystalOnly :: Params -> SceneRig -> Vec3 -> Number
+evalCrystalOnly params rig p =
   let
     t = params.time
-    bob = Math.sin (t * 1.15) * 0.055
-    mx = Math.clampF (vec2X params.mouse) (-1.0) 1.0
-    my = Math.clampF (vec2Y params.mouse) (-1.0) 1.0
-    spin = t * 0.36 + mx * 0.36 + params.pulse * 0.16
-    tiltX = 0.18 + Math.sin (t * 0.55) * 0.06 - my * 0.16
-    tiltZ = negate 0.13 + Math.cos (t * 0.45) * 0.04
-    q0 = sub3 p (vec3 0.0 bob 0.0)
-  in
-    rotY spin (rotZ tiltZ (rotX tiltX q0))
-
--- | Crystal-only SDF used both in scene evaluation and internal refraction exit tracing.
-evalCrystalOnly :: Params -> Vec3 -> Number
-evalCrystalOnly params p =
-  let
-    t = params.time
-    q = toCrystalFrame params p
+    q = applyBasis rig.crystal (sub3 p (vec3 0.0 rig.bob 0.0))
     pulseExpand = params.pulse * 0.026
     baseCrystal = OctaCrystal (vec3 0.0 0.0 0.0) (0.92 + pulseExpand) 0.011
     dBase = evalSdf baseCrystal q
@@ -270,51 +424,62 @@ evalCrystalOnly params p =
 
 -- | Pure 3D optical centerpiece SDF (zero cluttering brackets around the crystal silhouette):
 -- |   matId 1 = Sovereign 16-facet Diamond-Sapphire Optical Crystal
--- |   matId 2 = Precision Tilted Optical Orbital Refraction Ring(s)
-mapScene :: Params -> Vec3 -> Sample
-mapScene params p =
+-- |   matId 2 = Inner Precision Armillary Ring (R=1.18, 2 diametrically opposite photonic energy nodes)
+-- |   matId 3 = Middle Astrolabe Graduation Ring (R=1.33, counter-rotating with 4 cardinal compass studs)
+-- |   matId 4 = Outer Hextech Brass-Gold Frame Ring (R=1.47, slow majestic precession + twin gimbal clasps)
+mapScene :: Params -> SceneRig -> Vec3 -> Sample
+mapScene params rig p =
   let
-    t = params.time
-    bob = Math.sin (t * 1.15) * 0.055
-    pRel = sub3 p (vec3 0.0 bob 0.0)
+    pRel = sub3 p (vec3 0.0 rig.bob 0.0)
+    dCrystal = evalCrystalOnly params rig p
 
-    dCrystal = evalCrystalOnly params p
+    -- Inner Ring (matId 2): sleek beveled band + 2 diametrically opposite sculptural photonic nodes
+    q1 = applyBasis rig.ring1 pRel
+    ring1 = OrbitalRing (vec3 0.0 0.0 0.0) rig.r1 0.015
+    dBand1 = evalSdf ring1 q1
+    dNodes1 = length3 (vec3 (Math.abs (vec3X q1) - rig.r1) (vec3Y q1) (vec3Z q1)) - 0.040
+    dRing1 = smin dBand1 dNodes1 0.016
 
-    -- Sleek 3D tilted optical orbital refraction ring(s) wrapping in perspective around the crystal
-    pRing1 = rotY (t * 0.32) (rotZ (0.38 + Math.sin (t * 0.42) * 0.05) (rotX 0.56 pRel))
-    ring1 = OrbitalRing (vec3 0.0 0.0 0.0) 1.38 0.019
-    dRing1 = evalSdf ring1 pRing1
+    -- Middle Ring (matId 3): counter-rotating precision astrolabe band + 4 cardinal compass studs
+    q2 = applyBasis rig.ring2 pRel
+    ring2 = OrbitalRing (vec3 0.0 0.0 0.0) rig.r2 0.013
+    dBand2 = evalSdf ring2 q2
+    ax2 = Math.abs (vec3X q2)
+    az2 = Math.abs (vec3Z q2)
+    dStuds2 = length3 (vec3 (Math.maxF ax2 az2 - rig.r2) (vec3Y q2) (Math.minF ax2 az2)) - 0.025
+    dRing2 = smin dBand2 dStuds2 0.010
 
-    dRings = case params.mode of
-      DispersionWave ->
-        let
-          pRing2 = rotY (negate (t * 0.38)) (rotZ (-0.44) (rotX 0.72 pRel))
-          ring2 = OrbitalRing (vec3 0.0 0.0 0.0) 1.52 0.015
-        in
-          Math.minF dRing1 (evalSdf ring2 pRing2)
+    -- Outer Ring (matId 4): majestic slow-precessing Hextech frame band + twin gimbal pivot clasps
+    q3 = applyBasis rig.ring3 pRel
+    ring3 = OrbitalRing (vec3 0.0 0.0 0.0) rig.r3 0.016
+    dBand3 = case params.mode of
       LatticeForge ->
+        -- Subtle double-bevel forge trim along the outer astronomical frame ring
         let
-          pRing2 = rotY (negate (t * 0.26)) (rotZ (-0.36) (rotX 0.62 pRel))
-          innerRing = OrbitalRing (vec3 0.0 0.0 0.0) 1.28 0.014
-          outerRing = OrbitalRing (vec3 0.0 0.0 0.0) 1.46 0.017
-          dCrossed = smoothUnionSdf 0.030 innerRing outerRing pRing2
+          trimRing = OrbitalRing (vec3 0.0 0.0 0.0) (rig.r3 - 0.024) 0.008
         in
-          Math.minF dRing1 dCrossed
+          smoothUnionSdf 0.012 ring3 trimRing q3
       ClassicPrism ->
-        dRing1
+        evalSdf ring3 q3
+      DispersionWave ->
+        evalSdf ring3 q3
+    dClasps3 = length3 (vec3 (vec3X q3) (vec3Y q3) (Math.abs (vec3Z q3) - rig.r3)) - 0.029
+    dRing3 = smin dBand3 dClasps3 0.012
 
-    s1 = { d: dCrystal, matId: 1 }
-    s2 = { d: dRings, matId: 2 }
+    sCrystal = { d: dCrystal, matId: 1 }
+    sInner = { d: dRing1, matId: 2 }
+    sMiddle = { d: dRing2, matId: 3 }
+    sOuter = { d: dRing3, matId: 4 }
   in
-    pickClosest s1 s2
+    pickClosest (pickClosest sCrystal sInner) (pickClosest sMiddle sOuter)
 
-mapDist :: Params -> Vec3 -> Number
-mapDist params p = (mapScene params p).d
+mapDist :: Params -> SceneRig -> Vec3 -> Number
+mapDist params rig p = (mapScene params rig p).d
 
 -- | Tail-recursive sphere-tracing loop bounded to `[tStart, tEnd]` with subtle optical aura.
 -- | Compiles directly to a single zero-allocation WGSL `loop`.
-raymarchBounded :: Params -> Vec3 -> Vec3 -> Number -> Number -> Int -> MarchResult
-raymarchBounded params ro rd tStart tEnd maxSteps =
+raymarchBounded :: Params -> SceneRig -> Vec3 -> Vec3 -> Number -> Number -> Int -> MarchResult
+raymarchBounded params rig ro rd tStart tEnd maxSteps =
   let
     go i t glow =
       if i >= maxSteps || t > tEnd then
@@ -322,10 +487,10 @@ raymarchBounded params ro rd tStart tEnd maxSteps =
       else
         let
           p = add3 ro (scale3 t rd)
-          s = mapScene params p
+          s = mapScene params rig p
           eps = 0.0011 * Math.maxF 1.0 (t * 0.35)
-          dPos = Math.maxF 0.03 s.d
-          glowStep = 0.00065 / (0.070 + dPos * dPos * 7.2)
+          dPos = Math.maxF 0.032 s.d
+          glowStep = 0.00052 / (0.075 + dPos * dPos * 8.0)
           glow' = glow + glowStep
         in
           if s.d < eps then
@@ -337,8 +502,8 @@ raymarchBounded params ro rd tStart tEnd maxSteps =
 
 -- | Fast internal trace through the refracted crystal volume to estimate optical thickness
 -- | and back-facet exit point for double-boundary RGB chromatic dispersion.
-traceInternalExit :: Params -> Vec3 -> Vec3 -> { pos :: Vec3, thickness :: Number }
-traceInternalExit params origin dir =
+traceInternalExit :: Params -> SceneRig -> Vec3 -> Vec3 -> { pos :: Vec3, thickness :: Number }
+traceInternalExit params rig origin dir =
   let
     go i t =
       if i >= 14 || t > 2.4 then
@@ -346,7 +511,7 @@ traceInternalExit params origin dir =
       else
         let
           p = add3 origin (scale3 t dir)
-          d = evalCrystalOnly params p
+          d = evalCrystalOnly params rig p
         in
           if d > 0.004 then
             { pos: p, thickness: t }
@@ -359,33 +524,33 @@ traceInternalExit params origin dir =
     go 0 0.08
 
 -- | Tetrahedron finite-difference normal for the full scene SDF (4 evaluations).
-calcNormal :: Params -> Vec3 -> Number -> Vec3
-calcNormal params p e =
+calcNormal :: Params -> SceneRig -> Vec3 -> Number -> Vec3
+calcNormal params rig p e =
   let
     k1 = vec3 1.0 (-1.0) (-1.0)
     k2 = vec3 (-1.0) (-1.0) 1.0
     k3 = vec3 (-1.0) 1.0 (-1.0)
     k4 = vec3 1.0 1.0 1.0
-    s1 = scale3 (mapDist params (add3 p (scale3 e k1))) k1
-    s2 = scale3 (mapDist params (add3 p (scale3 e k2))) k2
-    s3 = scale3 (mapDist params (add3 p (scale3 e k3))) k3
-    s4 = scale3 (mapDist params (add3 p (scale3 e k4))) k4
+    s1 = scale3 (mapDist params rig (add3 p (scale3 e k1))) k1
+    s2 = scale3 (mapDist params rig (add3 p (scale3 e k2))) k2
+    s3 = scale3 (mapDist params rig (add3 p (scale3 e k3))) k3
+    s4 = scale3 (mapDist params rig (add3 p (scale3 e k4))) k4
   in
     normalize3 (add3 (add3 s1 s2) (add3 s3 s4))
 
 -- | Tetrahedron normal specifically for the crystal volume (used for back-facet exit refraction).
-calcCrystalNormal :: Params -> Vec3 -> Vec3
-calcCrystalNormal params p =
+calcCrystalNormal :: Params -> SceneRig -> Vec3 -> Vec3
+calcCrystalNormal params rig p =
   let
     e = 0.0022
     k1 = vec3 1.0 (-1.0) (-1.0)
     k2 = vec3 (-1.0) (-1.0) 1.0
     k3 = vec3 (-1.0) 1.0 (-1.0)
     k4 = vec3 1.0 1.0 1.0
-    s1 = scale3 (evalCrystalOnly params (add3 p (scale3 e k1))) k1
-    s2 = scale3 (evalCrystalOnly params (add3 p (scale3 e k2))) k2
-    s3 = scale3 (evalCrystalOnly params (add3 p (scale3 e k3))) k3
-    s4 = scale3 (evalCrystalOnly params (add3 p (scale3 e k4))) k4
+    s1 = scale3 (evalCrystalOnly params rig (add3 p (scale3 e k1))) k1
+    s2 = scale3 (evalCrystalOnly params rig (add3 p (scale3 e k2))) k2
+    s3 = scale3 (evalCrystalOnly params rig (add3 p (scale3 e k3))) k3
+    s4 = scale3 (evalCrystalOnly params rig (add3 p (scale3 e k4))) k4
   in
     normalize3 (add3 (add3 s1 s2) (add3 s3 s4))
 
@@ -468,8 +633,8 @@ sampleStudioEnv params dir =
 -- | Deep sapphire-obsidian body, double-boundary 3-channel RGB chromatic dispersion,
 -- | crisp darkroom Fresnel mirror contrast, internal photonic refraction surge synced
 -- | to the active target ray, and razor-sharp facet-ridge glints.
-shadeCrystal :: Params -> Vec3 -> Hit -> Vec3
-shadeCrystal params rd hit =
+shadeCrystal :: Params -> SceneRig -> Vec3 -> Hit -> Vec3
+shadeCrystal params rig rd hit =
   let
     t = params.time
     accentLin = activeLinearAccent params
@@ -477,8 +642,8 @@ shadeCrystal params rd hit =
     activeFrac = activeIdx / 7.0
     selAng = Math.mix 0.54 (-0.58) activeFrac
 
-    n = calcNormal params hit.pos 0.0012
-    nWide = calcNormal params hit.pos 0.017
+    n = calcNormal params rig hit.pos 0.0012
+    nWide = calcNormal params rig hit.pos 0.017
     -- Sharp facet-ridge curvature highlights every seam between the 16 gem planes
     ridgeRaw = Math.clampF (length3 (sub3 n nWide) * 3.1) 0.0 1.0
     ridge = safePow ridgeRaw 1.25
@@ -495,8 +660,8 @@ shadeCrystal params rd hit =
 
     -- Trace central ray through crystal interior to back facet
     entryPos = sub3 hit.pos (scale3 0.035 n)
-    exit = traceInternalExit params entryPos refrG1
-    backN = neg3 (calcCrystalNormal params exit.pos)
+    exit = traceInternalExit params rig entryPos refrG1
+    backN = neg3 (calcCrystalNormal params rig exit.pos)
 
     -- Second boundary exit refraction producing vivid RGB prism separation
     refrR2 = refract3 refrR1 backN 1.42
@@ -525,8 +690,7 @@ shadeCrystal params rd hit =
     -- Photonic internal refraction surge:
     -- Enters cool diamond-white on the left facet, catches the selected target's color cleanly
     -- inside the crystal core, and bends toward the selected target's exit angle!
-    bob = Math.sin (t * 1.15) * 0.055
-    localPos = sub3 hit.pos (vec3 0.0 bob 0.0)
+    localPos = sub3 hit.pos (vec3 0.0 rig.bob 0.0)
     lx = vec3X localPos
     ly = vec3Y localPos
     corridorSplit = Math.smoothstep (-0.20) 0.34 lx
@@ -575,26 +739,233 @@ shadeCrystal params rd hit =
       (add3 surface (scale3 (specTight + specBroad) (vec3 0.98 0.99 1.0)))
       (add3 rimLight edgeGlow)
 
--- | Shade tilted precision optical orbital refraction ring (anodized obsidian titanium + photon arcs).
-shadeOrbitalRing :: Params -> Vec3 -> Hit -> Vec3
-shadeOrbitalRing params rd hit =
+-- | Shared scene-consistent metallic illumination for all 3 armillary rings:
+-- | studio reflection, key specular, left white incident beam glint, right 8-ray rainbow bounce,
+-- | and front-to-back 3D depth shading.
+type RingLight =
+  { refl :: Vec3
+  , fresnel :: Number
+  , specTight :: Number
+  , specBrushed :: Number
+  , whiteCatch :: Vec3
+  , rainbowCatch :: Vec3
+  , depthLit :: Number
+  , litSide :: Number
+  }
+
+evalRingLight :: Params -> Vec3 -> Vec3 -> Vec3 -> Vec3 -> RingLight
+evalRingLight params accentLin rd pRel n =
   let
-    accentLin = activeLinearAccent params
-    n = calcNormal params hit.pos 0.0016
     viewDir = neg3 rd
     ndotv = Math.clampF (dot3 n viewDir) 0.0 1.0
-    fresnel = 0.18 + 0.82 * safePow (1.0 - ndotv) 3.2
+    fresnel = 0.16 + 0.84 * safePow (1.0 - ndotv) 3.4
     refl = sampleStudioEnv params (reflect3 rd n)
 
-    -- Crisp traveling orbital photon arcs racing smoothly around the ring perimeter
-    ang = Math.atan2 (vec3Z hit.pos) (vec3X hit.pos)
-    arc1 = safePow (Math.maxF 0.0 (Math.cos (ang - params.time * 1.55))) 16.0
-    arc2 = safePow (Math.maxF 0.0 (Math.cos (ang + params.time * 1.05 + 2.4))) 22.0
-    energyArc = scale3 (arc1 * (1.15 + params.pulse * 1.8) + arc2 * 0.52) (mix3 accentLin (vec3 1.0 0.99 0.97) 0.30)
+    -- Studio key light + interactive mouse sheen
+    mx = Math.clampF (vec2X params.mouse) (0.0 - 1.0) 1.0
+    my = Math.clampF (vec2Y params.mouse) (0.0 - 1.0) 1.0
+    keyDir = normalize3 (vec3 (mx * 0.44 - 0.38) (0.80 + my * 0.24) 0.58)
+    halfKey = normalize3 (add3 keyDir viewDir)
+    ndotlKey = Math.clampF (dot3 n keyDir) 0.0 1.0
+    specTight = safePow (Math.maxF (dot3 n halfKey) 0.0) 130.0 * 2.15
+    specBrushed = safePow (Math.maxF (dot3 n halfKey) 0.0) 24.0 * 0.48
 
-    metalBase = mix3 (vec3 0.012 0.022 0.052) refl (0.46 + 0.44 * fresnel)
+    -- Catch white PureScript incident beam reflection along the left hemisphere
+    inDir = normalize3 (vec3 (0.0 - 0.96) 0.14 0.24)
+    halfIn = normalize3 (add3 inDir viewDir)
+    leftSide = 1.0 - Math.smoothstep (0.0 - 0.45) 0.40 (vec3X pRel)
+    beamWhiteSpec =
+      (safePow (Math.maxF (dot3 n halfIn) 0.0) 42.0 * 1.15 + safePow (Math.maxF (dot3 n inDir) 0.0) 2.5 * 0.28)
+        * leftSide * (0.85 + params.pulse * 0.55)
+    whiteCatch = scale3 beamWhiteSpec (vec3 0.96 0.98 1.0)
+
+    -- Catch 8-ray optical rainbow + active-target chromatic bounce on the right hemisphere
+    outDir = normalize3 (vec3 0.92 (0.0 - 0.05) 0.38)
+    halfOut = normalize3 (add3 outDir viewDir)
+    rightSide = Math.smoothstep (0.0 - 0.35) 0.55 (vec3X pRel)
+    rayElev = Math.clampF (0.5 - vec3Y pRel * 0.36) 0.0 1.0
+    rainbowLin = toLinear (targetSpectrumColor (rayElev * 7.0))
+    bounceHue = mix3 rainbowLin accentLin (0.45 + params.pulse * 0.30)
+    rainbowSpec =
+      (safePow (Math.maxF (dot3 n halfOut) 0.0) 32.0 * 1.05 + safePow (Math.maxF (dot3 n outDir) 0.0) 2.2 * 0.34)
+        * rightSide * (0.90 + params.pulse * 0.70)
+    rainbowCatch = scale3 rainbowSpec bounceHue
+
+    -- Strong 3D depth separation: gleaming front arc vs deep obsidian-titanium far shadow behind crystal
+    depthLit = Math.mix 0.36 1.08 (Math.smoothstep (0.0 - 1.50) 1.35 (vec3Z pRel))
+    litSide = Math.mix 0.26 1.0 (Math.smoothstep (0.0 - 0.15) 0.75 ndotlKey)
   in
-    add3 metalBase energyArc
+    { refl
+    , fresnel
+    , specTight
+    , specBrushed
+    , whiteCatch
+    , rainbowCatch
+    , depthLit
+    , litSide
+    }
+
+-- | Inner Ring (R=1.18): dark platinum + champagne-gold bevels + 2 diametrically opposite photonic nodes.
+shadeInnerRing :: Params -> SceneRig -> Vec3 -> Hit -> Vec3
+shadeInnerRing params rig rd hit =
+  let
+    t = params.time
+    accentLin = activeLinearAccent params
+    pRel = sub3 hit.pos (vec3 0.0 rig.bob 0.0)
+    n = calcNormal params rig hit.pos 0.0014
+    qLoc = applyBasis rig.ring1 pRel
+    qx = vec3X qLoc
+    qy = vec3Y qLoc
+    qz = vec3Z qLoc
+    theta = Math.atan2 qz qx
+    dr = length2 (vec2 qx qz) - rig.r1
+    absDr = Math.abs dr
+    absDy = Math.abs qy
+    bevelMask = Math.smoothstep 0.24 0.84 (Math.minF absDr absDy / Math.maxF 0.0008 (Math.maxF absDr absDy))
+
+    lit = evalRingLight params accentLin rd pRel n
+    champagneGold = vec3 0.98 0.73 0.29
+    darkPlatinum = vec3 0.52 0.58 0.68
+    obsidianMetal = vec3 0.014 0.022 0.042
+    brightPhoton = mix3 accentLin (vec3 1.0 0.99 0.96) 0.58
+
+    nodeDist = length3 (vec3 (Math.abs qx - rig.r1) qy qz)
+    nodeCore = 1.0 - Math.smoothstep 0.015 0.042 nodeDist
+    nodeCollar = Math.smoothstep 0.032 0.046 nodeDist * (1.0 - Math.smoothstep 0.046 0.072 nodeDist)
+    nodeHalo = Math.exp (0.0 - nodeDist * nodeDist * 115.0)
+
+    -- Etched twin photonic energy arcs gliding smoothly along the recessed inner channel
+    centerTrack = 1.0 - Math.smoothstep 0.004 0.014 absDy
+    arcSymmetric = safePow (Math.abs (Math.cos theta)) 5.5
+    arcSweep = safePow (Math.maxF 0.0 (Math.cos (theta * 2.0 - t * 2.4 + params.pulse * 1.1))) 10.0
+    etchedArc = (arcSymmetric * 0.95 + arcSweep * 0.70) * centerTrack * (0.82 + params.pulse * 1.25)
+
+    metalTint = mix3 darkPlatinum champagneGold (0.40 + bevelMask * 0.54 + nodeCollar * 0.65)
+    bodyCol = scale3 lit.depthLit (mix3 obsidianMetal (mul3 lit.refl metalTint) (0.48 + 0.48 * lit.fresnel))
+    specCol = scale3 ((lit.specTight + lit.specBrushed * 1.15) * lit.depthLit * (0.82 + bevelMask * 0.48)) metalTint
+    rimSheen = scale3 (lit.fresnel * 0.26 * lit.depthLit) metalTint
+    nodeGlow =
+      add3
+        (scale3 (nodeCore * (2.95 + params.pulse * 2.20)) brightPhoton)
+        (scale3 ((nodeHalo * (1.45 + params.pulse * 1.25) + etchedArc * 1.55) * (0.68 + 0.32 * lit.depthLit)) accentLin)
+  in
+    add3 (add3 bodyCol (add3 specCol rimSheen)) (add3 (add3 lit.whiteCatch lit.rainbowCatch) nodeGlow)
+
+-- | Middle Ring (R=1.33): counter-rotating precision-engraved 24-tick brass & platinum astrolabe.
+shadeMiddleRing :: Params -> SceneRig -> Vec3 -> Hit -> Vec3
+shadeMiddleRing params rig rd hit =
+  let
+    t = params.time
+    accentLin = activeLinearAccent params
+    pRel = sub3 hit.pos (vec3 0.0 rig.bob 0.0)
+    nBase = calcNormal params rig hit.pos 0.0014
+    qLoc = applyBasis rig.ring2 pRel
+    qx = vec3X qLoc
+    qy = vec3Y qLoc
+    qz = vec3Z qLoc
+    theta = Math.atan2 qz qx
+    dr = length2 (vec2 qx qz) - rig.r2
+    absDr = Math.abs dr
+    absDy = Math.abs qy
+    bevelMask = Math.smoothstep 0.24 0.84 (Math.minF absDr absDy / Math.maxF 0.0008 (Math.maxF absDr absDy))
+    -- Keep chamfered rims continuous unbroken metal while finely engraving the 24 ticks onto the flat faces
+    faceMask = 1.0 - bevelMask * 0.78
+
+    -- 24 crisp horological graduation notches + 8 major octant target marks with normal-bumped catchlights
+    tWorld = applyBasisT rig.ring2 (normalize3 (vec3 (0.0 - qz) 0.0 qx))
+    tickPhase = Math.fract (theta * 3.8197186 + 0.5) - 0.5
+    tickDist = Math.abs tickPhase
+    tickGroove = 1.0 - Math.smoothstep 0.04 0.13 tickDist
+    tickSlope = Math.sin (theta * 24.0) * (1.0 - Math.smoothstep 0.03 0.26 tickDist)
+    octPhase = Math.fract (theta * 1.2732395 + 0.5) - 0.5
+    octMark = 1.0 - Math.smoothstep 0.04 0.13 (Math.abs octPhase)
+
+    n = normalize3 (add3 nBase (scale3 (tickSlope * 0.30 * faceMask) tWorld))
+    lit = evalRingLight params accentLin rd pRel n
+
+    champagneGold = vec3 0.98 0.73 0.29
+    darkPlatinum = vec3 0.54 0.60 0.70
+    obsidianMetal = vec3 0.022 0.028 0.046
+
+    ax2 = Math.abs qx
+    az2 = Math.abs qz
+    studDist = length3 (vec3 (Math.maxF ax2 az2 - rig.r2) qy (Math.minF ax2 az2))
+    studMask = 1.0 - Math.smoothstep 0.018 0.034 studDist
+
+    -- Refined micro-engraved contrast keeps the ring a continuous luxury milled band (never dashed)
+    grooveShade = 1.0 - tickGroove * 0.36 * faceMask * (1.0 - studMask)
+    tickCatchlight = Math.abs tickSlope * faceMask * (0.62 + octMark * 0.95) * (0.50 + 0.50 * lit.depthLit)
+
+    -- Subtle vernier sweep illuminating the engraved ticks in champagne-gold & active target hue
+    vernier = safePow (Math.maxF 0.0 (Math.cos (theta - t * 0.95 + params.pulse * 0.6))) 10.0
+    vernierGlow = scale3 ((vernier * 0.48 + studMask * 0.45 + octMark * 0.28) * (0.65 + params.pulse * 0.95) * lit.depthLit) (mix3 champagneGold accentLin 0.52)
+
+    metalTint = mix3 darkPlatinum champagneGold (0.56 + bevelMask * 0.34 + studMask * 0.40 + octMark * 0.24)
+    bodyCol = scale3 (lit.depthLit * grooveShade) (mix3 obsidianMetal (mul3 lit.refl metalTint) (0.46 + 0.48 * lit.fresnel))
+    specCol = scale3 ((lit.specTight * 1.18 + lit.specBrushed * 1.10 + tickCatchlight * 0.85) * lit.depthLit * grooveShade) metalTint
+    rimSheen = scale3 (lit.fresnel * (0.24 + 0.22 * bevelMask) * lit.depthLit) metalTint
+  in
+    add3 (add3 bodyCol (add3 specCol rimSheen)) (add3 (add3 lit.whiteCatch lit.rainbowCatch) vernierGlow)
+
+-- | Outer Ring (R=1.47): majestic Hextech champagne-gold/brass specular rims + deep obsidian-titanium shadow.
+shadeOuterRing :: Params -> SceneRig -> Vec3 -> Hit -> Vec3
+shadeOuterRing params rig rd hit =
+  let
+    accentLin = activeLinearAccent params
+    pRel = sub3 hit.pos (vec3 0.0 rig.bob 0.0)
+    nBase = calcNormal params rig hit.pos 0.0014
+    qLoc = applyBasis rig.ring3 pRel
+    qx = vec3X qLoc
+    qy = vec3Y qLoc
+    qz = vec3Z qLoc
+    theta = Math.atan2 qz qx
+    dr = length2 (vec2 qx qz) - rig.r3
+    absDr = Math.abs dr
+    absDy = Math.abs qy
+    bevelMask = Math.smoothstep 0.24 0.84 (Math.minF absDr absDy / Math.maxF 0.0008 (Math.maxF absDr absDy))
+    faceMask = 1.0 - bevelMask * 0.82
+
+    -- 12 stately astronomical degree engravings with refined brushed-brass catchlights
+    tWorld = applyBasisT rig.ring3 (normalize3 (vec3 (0.0 - qz) 0.0 qx))
+    tickPhase = Math.fract (theta * 1.9098593 + 0.5) - 0.5
+    tickDist = Math.abs tickPhase
+    tickGroove = 1.0 - Math.smoothstep 0.04 0.13 tickDist
+    tickSlope = Math.sin (theta * 12.0) * (1.0 - Math.smoothstep 0.03 0.26 tickDist)
+
+    n = normalize3 (add3 nBase (scale3 (tickSlope * 0.18 * faceMask) tWorld))
+    lit = evalRingLight params accentLin rd pRel n
+
+    champagneGold = vec3 0.98 0.73 0.29
+    antiqueBrass = vec3 0.74 0.48 0.15
+    brightPhoton = mix3 accentLin (vec3 1.0 0.99 0.96) 0.54
+
+    claspDist = length3 (vec3 qx qy (Math.abs qz - rig.r3))
+    claspMask = 1.0 - Math.smoothstep 0.022 0.042 claspDist
+    claspCore = 1.0 - Math.smoothstep 0.009 0.019 claspDist
+
+    -- Recessed obsidian-titanium inner track flanked by gleaming brushed champagne-gold bevel rims
+    centerChannel = (1.0 - Math.smoothstep 0.004 0.013 absDy) * (1.0 - bevelMask) * (1.0 - claspMask)
+    grooveShade = 1.0 - tickGroove * 0.24 * faceMask * (1.0 - claspMask)
+    rimGoldAmt = Math.clampF (0.38 + bevelMask * 0.62 + claspMask * 0.60 - centerChannel * 0.48) 0.14 1.0
+
+    metalTint = mix3 (vec3 0.16 0.21 0.34) (mix3 antiqueBrass champagneGold (0.46 + 0.54 * lit.litSide)) rimGoldAmt
+    darkShadowBase = mix3 (vec3 0.007 0.011 0.024) (vec3 0.038 0.025 0.010) (rimGoldAmt * lit.litSide)
+
+    bodyCol = scale3 (lit.depthLit * grooveShade) (mix3 darkShadowBase (mul3 lit.refl metalTint) (0.36 + 0.58 * lit.fresnel * (0.48 + 0.52 * lit.litSide)))
+    goldSpec = scale3 ((lit.specTight * 1.38 + lit.specBrushed * 1.08) * lit.depthLit * (0.48 + 0.52 * lit.litSide) * grooveShade) (mix3 champagneGold (vec3 1.0 0.95 0.80) (bevelMask * 0.45))
+
+    -- Warm champagne-gold Fresnel rim catchlight on lit side + jewel rivet on the 2 gimbal clasps
+    goldRim = scale3 (lit.fresnel * (0.24 + 0.62 * lit.litSide) * (0.58 + bevelMask * 0.42) * lit.depthLit) champagneGold
+    claspGlow = scale3 (claspCore * (1.15 + params.pulse * 1.45) * (0.58 + 0.42 * lit.depthLit)) (mix3 champagneGold brightPhoton 0.65)
+  in
+    add3 (add3 bodyCol (add3 goldSpec goldRim)) (add3 (add3 (scale3 1.18 lit.whiteCatch) (scale3 1.35 lit.rainbowCatch)) claspGlow)
+
+-- | Dispatch armillary ring shading by material id (single branch, zero dictionary lifting).
+shadeOrbitalRing :: Params -> SceneRig -> Vec3 -> Hit -> Vec3
+shadeOrbitalRing params rig rd hit = case hit.matId of
+  2 -> shadeInnerRing params rig rd hit
+  3 -> shadeMiddleRing params rig rd hit
+  _ -> shadeOuterRing params rig rd hit
 
 -- | Strictly positive-domain 2D hash helpers (eliminates negative-fract edge discontinuities).
 hash21 :: Vec2 -> Number
@@ -805,8 +1176,8 @@ evalDispersionRay params relP accentLin activeIdx fanSpread waveFront fi =
     sa = Math.sin ang
 
     -- Stagger exit positions cleanly along the crystal's right facet so rays stay distinct from birth
-    exitX = 0.072 - Math.abs (frac - 0.5) * 0.022
-    exitY = Math.mix 0.044 (-0.044) frac
+    exitX = 0.066 - Math.abs (frac - 0.5) * 0.020
+    exitY = Math.mix 0.041 (-0.041) frac
     rx = bx - exitX
     ry = by - exitY
     along = rx * ca + ry * sa
@@ -901,8 +1272,8 @@ evalOpticalBeams params relP wide =
 
     -- Vivid chromatic exit caustic flash anchored on the active target's exit facet point
     activeFrac = activeIdx / 7.0
-    activeExitX = 0.115 - Math.abs (activeFrac - 0.5) * 0.018
-    activeExitY = Math.mix 0.044 (-0.044) activeFrac
+    activeExitX = 0.106 - Math.abs (activeFrac - 0.5) * 0.017
+    activeExitY = Math.mix 0.041 (-0.041) activeFrac
     exitSparkD = length2 (vec2 (bx - activeExitX) (by - activeExitY))
     exitPulse = 0.16 + 0.07 * Math.sin (t * 4.2) + params.pulse * 0.42
     exitSpark = scale3 (Math.exp (negate (exitSparkD * exitSparkD * 68.0)) * exitPulse) (mix3 accentLin (vec3 1.0 0.99 0.97) 0.45)
@@ -942,9 +1313,9 @@ shadePixel params uv =
     sy = 0.5 - v
     screenP = vec2 sx sy
 
-    -- Responsive framing: right-of-center on desktop with generous runway for the 8 rainbow rays
+    -- Responsive framing: right-of-center on desktop with generous runway for all 3 rings and 8 rainbow rays
     wide = Math.smoothstep 0.88 1.38 aspect
-    cx = Math.minF 0.36 (aspect * 0.205) * wide
+    cx = Math.minF 0.42 (aspect * 0.244) * wide
     cy = Math.mix 0.15 0.01 wide
     prismCenter = vec2 cx cy
     relP = vec2 (sx - cx) (sy - cy)
@@ -968,7 +1339,7 @@ shadePixel params uv =
     my = Math.clampF (vec2Y params.mouse) (-1.0) 1.0
     camYaw = mx * 0.26 + Math.sin (t * 0.24) * 0.055
     camPitch = my * 0.16 + 0.13 + Math.cos (t * 0.19) * 0.028
-    camDist = 4.90
+    camDist = 5.38
     ro = rotY camYaw (rotX camPitch (vec3 0.0 0.0 camDist))
 
     fwd = normalize3 (neg3 ro)
@@ -976,7 +1347,8 @@ shadePixel params uv =
     up = cross3 right fwd
     rd = normalize3 (add3 (add3 (scale3 px right) (scale3 py up)) (scale3 2.18 fwd))
 
-    -- Fast analytic bounding-sphere early-out (R = 2.00) so ~72% of viewport skips raymarching
+    -- Fast analytic bounding-sphere early-out (R = 2.00) so ~72% of viewport skips raymarching.
+    -- Outer armillary ring max radius is 1.47 + 0.03 + bob 0.055 = 1.555 < 2.00.
     bDot = dot3 ro rd
     cSph = dot3 ro ro - 4.00
     disc = bDot * bDot - cSph
@@ -989,8 +1361,9 @@ shadePixel params uv =
           sqrtDisc = Math.sqrt (Math.maxF 0.0 disc)
           tEnter = Math.maxF 0.1 (negate bDot - sqrtDisc)
           tLeave = Math.minF 9.0 (negate bDot + sqrtDisc)
-          march = raymarchBounded params ro rd tEnter tLeave 56
-          auraCol = scale3 (march.glow * (0.14 + params.pulse * 0.18)) (mix3 (vec3 0.22 0.56 1.0) accentLin 0.62)
+          rig = makeSceneRig params
+          march = raymarchBounded params rig ro rd tEnter tLeave 56
+          auraCol = scale3 (march.glow * (0.12 + params.pulse * 0.16)) (mix3 (vec3 0.22 0.56 1.0) accentLin 0.62)
         in
           case march.hit of
             Nothing ->
@@ -999,13 +1372,13 @@ shadePixel params uv =
               let
                 shaded =
                   if hit.matId == 1 then
-                    shadeCrystal params rd hit
+                    shadeCrystal params rig rd hit
                   else
-                    shadeOrbitalRing params rd hit
-                -- Subtle volumetric scatter wrap so beams kiss the crystal edges cleanly
-                beamWrap = scale3 0.14 beams
+                    shadeOrbitalRing params rig rd hit
+                -- Subtle volumetric scatter wrap so beams kiss the crystal and armillary edges cleanly
+                beamWrap = scale3 0.13 beams
               in
-                add3 (add3 shaded beamWrap) (scale3 0.16 auraCol)
+                add3 (add3 shaded beamWrap) (scale3 0.14 auraCol)
 
     -- 4. Left-half obsidian contrast veil for razor-crisp Hero typography readability
     leftVeil = 1.0 - wide * 0.66 * (1.0 - Math.smoothstep 0.10 0.54 u)
