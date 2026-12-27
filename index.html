@@ -540,7 +540,7 @@
           </article>
         </div>
 
-        <!-- Row 2: Humans + AI Velocity & Real typurs LOC Chart -->
+        <!-- Row 2: Humans + AI Velocity & Zero-Plumbing Domain Contrast -->
         <div class="why-ai-grid">
           <div class="why-ai-pillars">
             <div class="why-ai-head">
@@ -557,8 +557,8 @@
                 <p>Compile and test changes on JS in seconds before paying a single native LTO build, with byte-for-byte identical output across targets.</p>
               </div>
               <div class="ai-pillar">
-                <h4>3x to 7x smaller context</h4>
-                <p>Declarative algebraic types eliminate mechanical boilerplate, fitting far more real system logic inside both human working memory and LLM context windows.</p>
+                <h4>Compact context surface</h4>
+                <p>Declarative algebraic types eliminate mechanical boilerplate and memory plumbing, fitting far more real domain logic into human working memory and LLM context windows.</p>
               </div>
               <div class="ai-pillar">
                 <h4>Clean separation of concerns</h4>
@@ -567,18 +567,47 @@
             </div>
           </div>
 
-          <div class="why-loc-panel">
+          <div class="why-plumbing-panel">
             <div class="chart-card-head">
               <div>
-                <div class="why-card-eyebrow">Real-World Codebase Surface (Core Compiler LOC)</div>
-                <h4>Same hard problem: a native TypeScript compiler core</h4>
+                <div class="why-card-eyebrow">What You Write &amp; Review</div>
+                <h4>Recursive domain models, zero memory plumbing</h4>
               </div>
-              <span class="chart-unit-badge">Lower is smaller &middot; Non-test LOC</span>
+              <span class="guarantee-pill">Pure &amp; Exhaustive</span>
             </div>
-            <div id="why-loc-chart" class="svg-chart-host" aria-label="Core compiler non-test LOC comparison: typurs PureScript 74,499 vs TypeScript 7 Go 244,211 vs tsrs Rust 459,748 vs ts-rust 545,538"></div>
-            <p class="chart-caption">
-              Measured on <a href="https://github.com/0x000000000000000000001/typurs"><code>typurs</code></a> (69,093 <code>.purs</code> + 5,406 <code>.rs</code> runtime FFI) compiled to native Rust via <code>purust</code>, compared with Microsoft's TypeScript 7 Go core (<code>tsgo</code>), Cloudflare/Oxc's <code>tsrs</code>, and <code>ts-rust</code> (excluding LSP/linter/tests).
-            </p>
+
+            <pre class="why-code-card"><code><span class="tk-k">data</span> <span class="tk-t">Expr</span>
+  = <span class="tk-t">Lit</span> <span class="tk-t">Number</span>
+  | <span class="tk-t">Add</span> <span class="tk-t">Expr</span> <span class="tk-t">Expr</span>
+  | <span class="tk-t">Mul</span> <span class="tk-t">Expr</span> <span class="tk-t">Expr</span>
+
+eval <span class="tk-o">::</span> <span class="tk-t">Expr</span> <span class="tk-o">-&gt;</span> <span class="tk-t">Number</span>
+eval = <span class="tk-k">case</span> _ <span class="tk-k">of</span>
+  <span class="tk-t">Lit</span> n   <span class="tk-o">-&gt;</span> n
+  <span class="tk-t">Add</span> a b <span class="tk-o">-&gt;</span> eval a + eval b
+  <span class="tk-t">Mul</span> a b <span class="tk-o">-&gt;</span> eval a * eval b</code></pre>
+
+            <div class="plumbing-rows" aria-label="Mechanical overhead eliminated from domain code">
+              <div class="plumbing-row">
+                <span class="plumbing-noise"><code>Box&lt;T&gt;</code>, lifetimes &amp; arena pointers</span>
+                <span class="plumbing-tag">Handled by backends</span>
+              </div>
+              <div class="plumbing-row">
+                <span class="plumbing-noise"><code>null</code> checks &amp; missed switch cases</span>
+                <span class="plumbing-tag">Caught at compile time</span>
+              </div>
+              <div class="plumbing-row">
+                <span class="plumbing-noise">Per-runtime domain rewrites</span>
+                <span class="plumbing-tag">Compiled from 1 source</span>
+              </div>
+            </div>
+
+            <div class="why-panel-foot">
+              <p class="chart-caption">
+                Add a new variant (such as <code>Div Expr Expr</code>) and PureScript flags every pass that must handle it, while backends generate the native memory layout.
+              </p>
+              <button type="button" class="try-jump-btn" data-try-preset="adts" data-try-target="rust">Compile ADTs to Rust &uarr;</button>
+            </div>
           </div>
         </div>
       </div>

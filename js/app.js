@@ -506,31 +506,6 @@
     },
   };
 
-  const LOC_CHART = {
-    id: 'why-loc',
-    scale: 'linear',
-    width: 560,
-    labelW: 162,
-    rightPad: 112,
-    rowH: 38,
-    axisMin: 0,
-    axisMax: 720000,
-    footerTag: 'core compiler LOC (non-test)',
-    ariaLabel: 'Core compiler non-test lines of code comparison across typurs, TypeScript 7, tsrs, and ts-rust',
-    ticks: [
-      { value: 0, label: '0' },
-      { value: 200000, label: '200k' },
-      { value: 400000, label: '400k' },
-      { value: 600000, label: '600k' },
-    ],
-    rows: [
-      { label: 'typurs (PureScript)', value: 74499, display: '74,499 (1.0x)' },
-      { label: 'TypeScript 7 (Go)', value: 244211, display: '244,211 (3.3x)' },
-      { label: 'tsrs / Oxc (Rust)', value: 459748, display: '459,748 (6.2x)' },
-      { label: 'ts-rust (Rust)', value: 545538, display: '545,538 (7.3x)' },
-    ],
-  };
-
   const ARCH_STAGES = [
     {
       tag: 'Stage 01 · Declarative PureScript Source',
@@ -575,11 +550,7 @@
   ];
 
   function initInteractiveSections() {
-    // 1. Render Why PureScript LOC chart (formula-colored SVG)
-    const locHost = document.getElementById('why-loc-chart');
-    if (locHost) renderFormulaBarChart(locHost, LOC_CHART);
-
-    // 2. Interactive Architecture Pipeline Stage Inspector
+    // 1. Interactive Architecture Pipeline Stage Inspector
     const stageBtns = document.querySelectorAll('#arch-pipeline [data-arch-stage]');
     const stageTag = document.getElementById('arch-stage-tag');
     const stageNote = document.getElementById('arch-stage-note');
