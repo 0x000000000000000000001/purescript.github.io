@@ -31,6 +31,7 @@
   let ecoItems = [];
   let langItems = [];
 
+  const heroEl = document.querySelector('.hero');
   const ecoRoller = document.getElementById('ecosystem-roller');
   const langRoller = document.getElementById('language-roller');
   const heroPillsWrap = document.getElementById('hero-target-pills');
@@ -95,7 +96,13 @@
     });
   }
 
-  function updateGlobalTheme(target) {
+  function updateHeroTheme(target) {
+    if (!heroEl) return;
+    heroEl.style.setProperty('--accent', target.color);
+    heroEl.style.setProperty('--accent-rgb', target.rgb);
+  }
+
+  function updatePageTheme(target) {
     document.documentElement.style.setProperty('--accent', target.color);
     document.documentElement.style.setProperty('--accent-rgb', target.rgb);
   }
@@ -112,7 +119,11 @@
     if (!target) return;
     currentIdx = nextIdx;
 
-    updateGlobalTheme(target);
+    // Auto-cycle only themes the Hero itself so Playground & lower sections never drift out of sync
+    updateHeroTheme(target);
+    if (isManual) {
+      updatePageTheme(target);
+    }
     updateHeroPillStates(nextIdx);
 
     if (syncPlayground && playgroundCtrl) {
@@ -128,7 +139,7 @@
         }
       }, STAGGER_MS);
     } else if (isManual && heroRenderer) {
-      heroRenderer.triggerPulse(1.18);
+      heroRenderer.triggerPulse(1.0);
     }
 
     if (isManual) {
@@ -640,7 +651,8 @@
     buildHeroPills();
 
     const initial = TARGETS[0];
-    updateGlobalTheme(initial);
+    updateHeroTheme(initial);
+    updatePageTheme(initial);
 
     if (window.PureScriptPlayground) {
       playgroundCtrl = window.PureScriptPlayground.init({

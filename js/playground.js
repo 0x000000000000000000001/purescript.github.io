@@ -1967,7 +1967,7 @@ PureScript."""
       const nextTarget = (overrideTarget && TARGETS_META[overrideTarget]) ? overrideTarget : preset.defaultTarget;
       if (nextTarget) {
         this.activeTarget = nextTarget;
-        if (this.onTargetChange) this.onTargetChange(this.activeTarget, false);
+        if (this.onTargetChange) this.onTargetChange(this.activeTarget, Boolean(triggerCompile));
       }
 
       this.userTouchedEditor = false;
@@ -1994,6 +1994,12 @@ PureScript."""
     }
 
     syncControls() {
+      const meta = TARGETS_META[this.activeTarget];
+      const pgSection = document.getElementById('playground');
+      if (meta && pgSection) {
+        pgSection.style.setProperty('--accent', meta.color);
+        pgSection.style.setProperty('--accent-rgb', meta.rgb);
+      }
       if (this.els.exampleSelect && this.activePreset) {
         this.els.exampleSelect.value = this.activePreset;
       }

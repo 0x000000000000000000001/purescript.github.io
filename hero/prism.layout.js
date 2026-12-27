@@ -49,10 +49,10 @@ export const LAYOUT = {
       { name: "rz", psName: "rz", type: "vec3<f32>", offset: 32, size: 12, align: 16 }
     ]
   },
-  Rec_bob_crystal_ring1_ring2_ring3_r1_r2_r3: {
-    size: 224,
+  Rec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3: {
+    size: 272,
     align: 16,
-    stride: 224,
+    stride: 272,
     addressSpace: "storage",
     fields: [
       { name: "bob", psName: "bob", type: "f32", offset: 0, size: 4, align: 4 },
@@ -60,9 +60,12 @@ export const LAYOUT = {
       { name: "ring1", psName: "ring1", type: "Rec_rx_ry_rz", offset: 64, size: 48, align: 16 },
       { name: "ring2", psName: "ring2", type: "Rec_rx_ry_rz", offset: 112, size: 48, align: 16 },
       { name: "ring3", psName: "ring3", type: "Rec_rx_ry_rz", offset: 160, size: 48, align: 16 },
-      { name: "r1", psName: "r1", type: "f32", offset: 208, size: 4, align: 4 },
-      { name: "r2", psName: "r2", type: "f32", offset: 212, size: 4, align: 4 },
-      { name: "r3", psName: "r3", type: "f32", offset: 216, size: 4, align: 4 }
+      { name: "o1", psName: "o1", type: "vec3<f32>", offset: 208, size: 12, align: 16 },
+      { name: "o2", psName: "o2", type: "vec3<f32>", offset: 224, size: 12, align: 16 },
+      { name: "o3", psName: "o3", type: "vec3<f32>", offset: 240, size: 12, align: 16 },
+      { name: "r1", psName: "r1", type: "f32", offset: 252, size: 4, align: 4 },
+      { name: "r2", psName: "r2", type: "f32", offset: 256, size: 4, align: 4 },
+      { name: "r3", psName: "r3", type: "f32", offset: 260, size: 4, align: 4 }
     ]
   },
   Rec_dist_pos_matId: {
@@ -275,26 +278,32 @@ export function unpackRec_rx_ry_rz(view, base = 0) {
   };
 }
 
-export function packRec_bob_crystal_ring1_ring2_ring3_r1_r2_r3(val, view, base = 0) {
+export function packRec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3(val, view, base = 0) {
   view.setFloat32(base + 0, val.bob, true);
   packRec_rx_ry_rz(val.crystal, view, base + 16);
   packRec_rx_ry_rz(val.ring1, view, base + 64);
   packRec_rx_ry_rz(val.ring2, view, base + 112);
   packRec_rx_ry_rz(val.ring3, view, base + 160);
-  view.setFloat32(base + 208, val.r1, true);
-  view.setFloat32(base + 212, val.r2, true);
-  view.setFloat32(base + 216, val.r3, true);
+  { const _v = readVec3(val.o1); view.setFloat32(base + 208, _v[0], true); view.setFloat32(base + 208 + 4, _v[1], true); view.setFloat32(base + 208 + 8, _v[2], true); }
+  { const _v = readVec3(val.o2); view.setFloat32(base + 224, _v[0], true); view.setFloat32(base + 224 + 4, _v[1], true); view.setFloat32(base + 224 + 8, _v[2], true); }
+  { const _v = readVec3(val.o3); view.setFloat32(base + 240, _v[0], true); view.setFloat32(base + 240 + 4, _v[1], true); view.setFloat32(base + 240 + 8, _v[2], true); }
+  view.setFloat32(base + 252, val.r1, true);
+  view.setFloat32(base + 256, val.r2, true);
+  view.setFloat32(base + 260, val.r3, true);
 }
-export function unpackRec_bob_crystal_ring1_ring2_ring3_r1_r2_r3(view, base = 0) {
+export function unpackRec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3(view, base = 0) {
   return {
     bob: view.getFloat32(base + 0, true),
     crystal: unpackRec_rx_ry_rz(view, base + 16),
     ring1: unpackRec_rx_ry_rz(view, base + 64),
     ring2: unpackRec_rx_ry_rz(view, base + 112),
     ring3: unpackRec_rx_ry_rz(view, base + 160),
-    r1: view.getFloat32(base + 208, true),
-    r2: view.getFloat32(base + 212, true),
-    r3: view.getFloat32(base + 216, true)
+    o1: { value0: view.getFloat32(base + 208, true), value1: view.getFloat32(base + 208 + 4, true), value2: view.getFloat32(base + 208 + 8, true) },
+    o2: { value0: view.getFloat32(base + 224, true), value1: view.getFloat32(base + 224 + 4, true), value2: view.getFloat32(base + 224 + 8, true) },
+    o3: { value0: view.getFloat32(base + 240, true), value1: view.getFloat32(base + 240 + 4, true), value2: view.getFloat32(base + 240 + 8, true) },
+    r1: view.getFloat32(base + 252, true),
+    r2: view.getFloat32(base + 256, true),
+    r3: view.getFloat32(base + 260, true)
   };
 }
 

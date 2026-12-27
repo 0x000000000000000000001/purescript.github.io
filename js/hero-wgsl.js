@@ -16,6 +16,23 @@
 
   // Physical rainbow dispersion order (warm top -> cool bottom, ROYGBIV):
   // 0 Erlang | 1 Rust | 2 JS | 3 Scheme | 4 WGSL | 5 Go | 6 Python | 7 PHP
+  const TARGET_SPECTRUM_ACCENTS = [
+    [0.94, 0.24, 0.42], // 0 Erlang Crimson
+    [1.00, 0.42, 0.17], // 1 Rust Ember
+    [0.96, 0.77, 0.26], // 2 JavaScript Gold
+    [0.14, 0.77, 0.53], // 3 Scheme Emerald
+    [0.16, 0.91, 0.71], // 4 WGSL Mint
+    [0.00, 0.77, 0.91], // 5 Go Cyan
+    [0.23, 0.62, 1.00], // 6 Python Azure
+    [0.61, 0.49, 0.97], // 7 PHP Violet
+  ];
+
+  // Smooth C2 3-pole attack-decay envelope constants for luminous optical pulse:
+  // ramps smoothly UP over ~150 ms with zero 1-frame step jump, then decays smoothly over ~600 ms.
+  const PULSE_DECAY_RATE = 3.5;
+  const PULSE_ATTACK_RATE = 22.0;
+  const PULSE_PEAK_NORM = 1.6013;
+
   const TARGET_INDEX_MAP = {
     erlang: 0,
     purerl: 0,
@@ -396,6 +413,7 @@
     let reducedMotion = Boolean(motionQuery && motionQuery.matches);
 
     const initialAccent = parseColorToVec3(options && options.accent, [0.96, 0.77, 0.26]);
+    const nowInit = performance.now();
     const state = {
       destroyed: false,
       visible: true,
@@ -405,19 +423,27 @@
       height: 1,
       dpr: 1,
       elapsed: 0,
-      lastNow: performance.now(),
-      lastAutoPulse: performance.now(),
+      lastNow: nowInit,
+      lastAutoPulse: nowInit,
       targetId: (options && options.targetId) || 'js',
       targetIdx: resolveTargetIndex(options && options.targetId, 2),
       modeIdx: resolveModeIndex(options && options.mode),
       currentAccent: initialAccent.slice(),
       goalAccent: initialAccent.slice(),
-      pulse: 0.95,
+      pulse: reducedMotion ? 0.35 : 0.0,
+      pulseDrive: reducedMotion ? 0.0 : 0.85 * PULSE_PEAK_NORM,
+      pulseStage1: 0.0,
       mouse: [0, 0],
       goalMouse: [0, 0],
       pointerActive: false,
       onCrystalClick: (options && (options.onCrystalClick || options.onAlcoveClick)) || null,
     };
+
+    function triggerPulseEnvelope(strength) {
+      const clamped = clamp(typeof strength === 'number' ? strength : 1.0, 0.1, 1.8);
+      state.pulseDrive = Math.max(state.pulseDrive, clamped * PULSE_PEAK_NORM);
+      state.lastAutoPulse = performance.now();
+    }
 
     const onUncapturedError = (ev) => {
       if (typeof console !== 'undefined' && console.warn) {
@@ -452,15 +478,17 @@
         if (canvas.width < 1 || canvas.height < 1) return;
       }
 
-      const rawDt = (now - state.lastNow) * 0.001;
-      state.lastNow = now;
-      const dt = clamp(rawDt, 0.001, 0.05);
+      const rawDt = now > state.lastNow ? (now - state.lastNow) * 0.001 : 0.0;
+      if (now > state.lastNow) {
+        state.lastNow = now;
+      }
+      const dt = clamp(rawDt, 0.0, 0.05);
 
       if (!reducedMotion) {
         state.elapsed += dt;
       }
 
-      // Exponential smoothing for accent RGB, mouse parallax, and energy pulse decay
+      // Exponential smoothing for accent RGB, mouse parallax, and C2 attack-decay optical pulse
       const accentEase = reducedMotion ? 1.0 : 1.0 - Math.exp(-dt * 6.5);
       state.currentAccent[0] += (state.goalAccent[0] - state.currentAccent[0]) * accentEase;
       state.currentAccent[1] += (state.goalAccent[1] - state.currentAccent[1]) * accentEase;
@@ -476,11 +504,19 @@
       state.mouse[1] += (state.goalMouse[1] - state.mouse[1]) * mouseEase;
 
       if (!reducedMotion) {
-        state.pulse *= Math.exp(-dt * 2.15);
-        if (state.pulse < 0.001) state.pulse = 0.0;
         if (now - state.lastAutoPulse > 5600) {
-          state.lastAutoPulse = now;
-          state.pulse = Math.max(state.pulse, 0.45);
+          triggerPulseEnvelope(0.42);
+        }
+        if (dt > 0) {
+          state.pulseDrive *= Math.exp(-dt * PULSE_DECAY_RATE);
+          if (state.pulseDrive < 0.0005) state.pulseDrive = 0.0;
+          const attackEase = 1.0 - Math.exp(-dt * PULSE_ATTACK_RATE);
+          state.pulseStage1 += (state.pulseDrive - state.pulseStage1) * attackEase;
+          state.pulse += (state.pulseStage1 - state.pulse) * attackEase;
+          if (state.pulseDrive === 0.0 && state.pulseStage1 < 0.0005 && state.pulse < 0.0005) {
+            state.pulseStage1 = 0.0;
+            state.pulse = 0.0;
+          }
         }
       } else if (forceSingle) {
         state.pulse = 0.35;
@@ -560,7 +596,9 @@
         return;
       }
       if (state.visible && !state.tabHidden && state.rafId === 0) {
-        state.lastNow = performance.now();
+        const resumeNow = performance.now();
+        state.lastNow = resumeNow;
+        state.lastAutoPulse = resumeNow;
         scheduleTick();
       }
     }
@@ -688,11 +726,12 @@
         state.targetIdx = resolveTargetIndex(id, state.targetIdx);
         if (hexColor) {
           state.goalAccent = parseColorToVec3(hexColor, state.goalAccent);
+        } else {
+          const fallbackAccent = TARGET_SPECTRUM_ACCENTS[state.targetIdx];
+          if (fallbackAccent) state.goalAccent = fallbackAccent.slice();
         }
         if (pulse !== false) {
-          const strength = typeof pulse === 'number' ? clamp(pulse, 0.15, 2.0) : 1.0;
-          state.pulse = Math.max(state.pulse, strength);
-          state.lastAutoPulse = performance.now();
+          triggerPulseEnvelope(typeof pulse === 'number' ? pulse : 1.0);
         }
         if (reducedMotion) {
           state.currentAccent = state.goalAccent.slice();
@@ -702,9 +741,7 @@
 
       triggerPulse(intensity) {
         if (state.destroyed) return;
-        const strength = typeof intensity === 'number' ? clamp(intensity, 0.1, 2.0) : 1.0;
-        state.pulse = Math.max(state.pulse, strength);
-        state.lastAutoPulse = performance.now();
+        triggerPulseEnvelope(typeof intensity === 'number' ? intensity : 1.0);
         if (reducedMotion) {
           renderFrame(performance.now(), true);
         }
@@ -780,8 +817,10 @@
           } catch (_) {}
         }
 
-        state.pulse = Math.max(state.pulse, 0.9);
-        renderFrame(performance.now(), true);
+        triggerPulseEnvelope(0.85);
+        if (reducedMotion || !state.rafId) {
+          renderFrame(performance.now(), true);
+        }
 
         return {
           ok: true,
@@ -799,6 +838,8 @@
           sourceUrl: urls.sourceUrl,
           targetId: state.targetId,
           targetIndex: state.targetIdx,
+          pulse: state.pulse,
+          elapsed: state.elapsed,
           spectrumMode: SPECTRUM_MODES[state.modeIdx],
           spectrumModeIndex: state.modeIdx,
           spectrumModes: SPECTRUM_MODES.slice(),
@@ -815,8 +856,7 @@
       setMode(idx) {
         if (state.destroyed) return;
         state.modeIdx = resolveModeIndex(idx);
-        state.pulse = Math.max(state.pulse, 0.78);
-        state.lastAutoPulse = performance.now();
+        triggerPulseEnvelope(0.75);
         if (reducedMotion) {
           renderFrame(performance.now(), true);
         }
