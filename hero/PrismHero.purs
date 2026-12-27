@@ -7,7 +7,6 @@ module PrismHero
   , smoothUnionSdf
   , intersectSdf
   , OctaCrystal(..)
-  , ChevronPrism(..)
   , OrbitalRing(..)
   , shadePixel
   ) where
@@ -29,7 +28,6 @@ import Purwgsl.Vec
   , dot3
   , length2
   , length3
-  , max3
   , mix3
   , mul3
   , neg3
@@ -55,9 +53,6 @@ class Sdf a where
 
 -- | Sovereign 16-facet octahedral crystal (center, radius, micro-bevel).
 data OctaCrystal = OctaCrystal Vec3 Number Number
-
--- | PureScript iconic crystalline chevron bracket (center, vec3 armLen thick depth, dirSign).
-data ChevronPrism = ChevronPrism Vec3 Vec3 Number
 
 -- | Precision tilted optical orbital refraction ring (center, majorRadius, tubeRadius).
 data OrbitalRing = OrbitalRing Vec3 Number Number
@@ -94,6 +89,11 @@ type Sample =
 type MarchResult =
   { hit :: Maybe Hit
   , glow :: Number
+  }
+
+type CometEnvelope =
+  { bead :: Number
+  , tail :: Number
   }
 
 -- | Smooth polynomial minimum (Inigo Quilez) for subtle optical bevels and blending.
@@ -145,6 +145,10 @@ rotZ a (Vec3 x y z) =
 safePow :: Number -> Number -> Number
 safePow base expo = Math.pow (Math.maxF 0.0001 base) expo
 
+-- | Approximate sRGB-to-linear transfer so beam hues retain deep jewel saturation after ACES + gamma.
+toLinear :: Vec3 -> Vec3
+toLinear c = mul3 c c
+
 -- | Exact Snell law refraction with Total Internal Reflection fallback.
 refract3 :: Vec3 -> Vec3 -> Number -> Vec3
 refract3 i n eta =
@@ -156,16 +160,6 @@ refract3 i n eta =
       reflect3 i n
     else
       normalize3 (sub3 (scale3 eta i) (scale3 (eta * ndi + Math.sqrt (Math.maxF 0.0 k)) n))
-
--- | Beveled 3D box SDF.
-sdBox3 :: Vec3 -> Vec3 -> Number -> Number
-sdBox3 p b r =
-  let
-    q = sub3 (abs3 p) b
-    outside = length3 (max3 q (vec3 0.0 0.0 0.0))
-    inside = Math.minF (Math.maxF (vec3X q) (Math.maxF (vec3Y q) (vec3Z q))) 0.0
-  in
-    outside + inside - r
 
 -- | Safe bound octahedron SDF with flat planar faces (Lipschitz <= 1).
 sdOctaBound :: Vec3 -> Number -> Number
@@ -194,29 +188,6 @@ instance Sdf OctaCrystal where
     in
       dCut - bevel * 0.25
 
--- | Exact 3D crystalline chevron bracket (`<` when dirSign < 0, `>` when dirSign > 0).
-instance Sdf ChevronPrism where
-  evalSdf (ChevronPrism center dims dirSign) p =
-    let
-      q = sub3 p center
-      armLen = vec3X dims
-      thick = vec3Y dims
-      depth = vec3Z dims
-      qx = vec3X q * dirSign
-      qy = Math.abs (vec3Y q)
-      qz = vec3Z q
-      -- 43-degree crisp chevron arm matching PureScript emblem geometry
-      ca = 0.7313537
-      sa = 0.6819984
-      mx = negate (0.5 * armLen * ca)
-      my = 0.5 * armLen * sa
-      dx = qx - mx
-      dy = qy - my
-      u = dx * negate ca + dy * sa
-      v = dx * sa + dy * ca
-    in
-      sdBox3 (vec3 u v qz) (vec3 (0.5 * armLen) thick depth) 0.010
-
 -- | Precision optical orbital ring (beveled torus in XZ plane).
 instance Sdf OrbitalRing where
   evalSdf (OrbitalRing center major minor) p =
@@ -229,12 +200,30 @@ instance Sdf OrbitalRing where
 pickClosest :: Sample -> Sample -> Sample
 pickClosest a b = if a.d < b.d then a else b
 
+-- | Asymmetric periodic photonic comet envelope on phase in [0, 1):
+-- | sharp luminous bead head at u = 0.14 with a smooth trailing comet tail behind it (u > 0.14).
+-- | Strictly C1-continuous across the 0/1 wrap boundary.
+cometParts :: Number -> Number -> Number -> CometEnvelope
+cometParts phase headSharp tailDecay =
+  let
+    u = Math.fract phase
+    du = u - 0.14
+    dWrap = Math.minF (Math.abs du) (1.0 - Math.abs du)
+    behind = if du >= 0.0 then du else du + 1.0
+    bead = Math.exp (negate (dWrap * dWrap * headSharp))
+    tail =
+      Math.exp (negate (behind * tailDecay))
+        * Math.smoothstep 0.0 0.045 behind
+        * (1.0 - Math.smoothstep 0.72 0.96 behind)
+  in
+    { bead, tail }
+
 -- | Transform point into the crystal's slowly levitating, tilted local frame.
 toCrystalFrame :: Params -> Vec3 -> Vec3
 toCrystalFrame params p =
   let
     t = params.time
-    bob = Math.sin (t * 1.15) * 0.06
+    bob = Math.sin (t * 1.15) * 0.055
     mx = Math.clampF (vec2X params.mouse) (-1.0) 1.0
     my = Math.clampF (vec2Y params.mouse) (-1.0) 1.0
     spin = t * 0.36 + mx * 0.36 + params.pulse * 0.16
@@ -250,8 +239,8 @@ evalCrystalOnly params p =
   let
     t = params.time
     q = toCrystalFrame params p
-    pulseExpand = params.pulse * 0.028
-    baseCrystal = OctaCrystal (vec3 0.0 0.0 0.0) (0.95 + pulseExpand) 0.011
+    pulseExpand = params.pulse * 0.026
+    baseCrystal = OctaCrystal (vec3 0.0 0.0 0.0) (0.92 + pulseExpand) 0.011
     dBase = evalSdf baseCrystal q
   in
     case params.mode of
@@ -270,67 +259,54 @@ evalCrystalOnly params p =
         -- Precision carved crystalline equatorial channels revealing an inner rotating core
         let
           qy = Math.abs (vec3Y q)
-          groove1 = Math.maxF (qy - 0.055) (negate (length2 (vec2 (vec3X q) (vec3Z q)) - 0.48))
-          groove2 = Math.maxF (Math.abs (qy - 0.34) - 0.042) (negate (length2 (vec2 (vec3X q) (vec3Z q)) - 0.36))
+          groove1 = Math.maxF (qy - 0.055) (negate (length2 (vec2 (vec3X q) (vec3Z q)) - 0.46))
+          groove2 = Math.maxF (Math.abs (qy - 0.33) - 0.040) (negate (length2 (vec2 (vec3X q) (vec3Z q)) - 0.35))
           dCarved = smax dBase (negate (Math.minF groove1 groove2)) 0.014
-          coreA = OctaCrystal (vec3 0.0 0.0 0.0) (0.42 + 0.03 * Math.sin (t * 2.6)) 0.010
-          coreB = OctaCrystal (vec3 0.0 0.0 0.0) 0.45 0.010
+          coreA = OctaCrystal (vec3 0.0 0.0 0.0) (0.40 + 0.03 * Math.sin (t * 2.6)) 0.010
+          coreB = OctaCrystal (vec3 0.0 0.0 0.0) 0.43 0.010
           dCore = intersectSdf coreA coreB (rotY (t * 0.9) q)
         in
           Math.minF dCarved dCore
 
--- | Full 3D optical centerpiece SDF:
--- |   matId 1 = Sovereign 16-facet Optical Crystal
--- |   matId 2 = Floating PureScript `< >` Crystalline Energy Chevrons
--- |   matId 3 = Precision Optical Orbital Refraction Ring(s)
+-- | Pure 3D optical centerpiece SDF (zero cluttering brackets around the crystal silhouette):
+-- |   matId 1 = Sovereign 16-facet Diamond-Sapphire Optical Crystal
+-- |   matId 2 = Precision Tilted Optical Orbital Refraction Ring(s)
 mapScene :: Params -> Vec3 -> Sample
 mapScene params p =
   let
     t = params.time
-    bob = Math.sin (t * 1.15) * 0.06
+    bob = Math.sin (t * 1.15) * 0.055
     pRel = sub3 p (vec3 0.0 bob 0.0)
 
     dCrystal = evalCrystalOnly params p
 
-    -- Iconic PureScript `<` and `>` crystalline brackets flanking the crystal
-    chevSpread = case params.mode of
-      ClassicPrism -> 1.28 + Math.sin (t * 1.4) * 0.032 + params.pulse * 0.065
-      DispersionWave -> 1.35 + Math.sin (t * 1.9) * 0.05 + params.pulse * 0.08
-      LatticeForge -> 1.30 + params.pulse * 0.055
-    pChev = rotY (Math.sin (t * 0.42) * 0.16) (rotX (Math.cos (t * 0.35) * 0.06) pRel)
-    chevDims = vec3 0.62 0.038 0.048
-    leftChev = ChevronPrism (vec3 (negate chevSpread) 0.0 0.08) chevDims (-1.0)
-    rightChev = ChevronPrism (vec3 chevSpread 0.0 (-0.08)) chevDims 1.0
-    dChevs = Math.minF (evalSdf leftChev pChev) (evalSdf rightChev pChev)
-
-    -- Tilted precision optical orbital refraction ring(s)
-    pRing1 = rotY (t * 0.28) (rotZ (0.34 + Math.sin (t * 0.4) * 0.06) (rotX 1.18 pRel))
-    ring1 = OrbitalRing (vec3 0.0 0.0 0.0) 1.50 0.022
+    -- Sleek 3D tilted optical orbital refraction ring(s) wrapping in perspective around the crystal
+    pRing1 = rotY (t * 0.32) (rotZ (0.38 + Math.sin (t * 0.42) * 0.05) (rotX 0.56 pRel))
+    ring1 = OrbitalRing (vec3 0.0 0.0 0.0) 1.38 0.019
     dRing1 = evalSdf ring1 pRing1
 
     dRings = case params.mode of
       DispersionWave ->
         let
-          pRing2 = rotY (negate (t * 0.36)) (rotZ (-0.42) (rotX 1.02 pRel))
-          ring2 = OrbitalRing (vec3 0.0 0.0 0.0) 1.64 0.017
+          pRing2 = rotY (negate (t * 0.38)) (rotZ (-0.44) (rotX 0.72 pRel))
+          ring2 = OrbitalRing (vec3 0.0 0.0 0.0) 1.52 0.015
         in
           Math.minF dRing1 (evalSdf ring2 pRing2)
       LatticeForge ->
         let
-          pRing2 = rotY (negate (t * 0.24)) (rotZ (-0.34) (rotX 1.18 pRel))
-          innerRing = OrbitalRing (vec3 0.0 0.0 0.0) 1.38 0.015
-          outerRing = OrbitalRing (vec3 0.0 0.0 0.0) 1.56 0.019
-          dCrossed = smoothUnionSdf 0.032 innerRing outerRing pRing2
+          pRing2 = rotY (negate (t * 0.26)) (rotZ (-0.36) (rotX 0.62 pRel))
+          innerRing = OrbitalRing (vec3 0.0 0.0 0.0) 1.28 0.014
+          outerRing = OrbitalRing (vec3 0.0 0.0 0.0) 1.46 0.017
+          dCrossed = smoothUnionSdf 0.030 innerRing outerRing pRing2
         in
           Math.minF dRing1 dCrossed
       ClassicPrism ->
         dRing1
 
     s1 = { d: dCrystal, matId: 1 }
-    s2 = { d: dChevs, matId: 2 }
-    s3 = { d: dRings, matId: 3 }
+    s2 = { d: dRings, matId: 2 }
   in
-    pickClosest s1 (pickClosest s2 s3)
+    pickClosest s1 s2
 
 mapDist :: Params -> Vec3 -> Number
 mapDist params p = (mapScene params p).d
@@ -348,15 +324,14 @@ raymarchBounded params ro rd tStart tEnd maxSteps =
           p = add3 ro (scale3 t rd)
           s = mapScene params p
           eps = 0.0011 * Math.maxF 1.0 (t * 0.35)
-          -- Subtle controlled optical halo around crystal silhouette without washing out facets
           dPos = Math.maxF 0.03 s.d
-          glowStep = 0.00075 / (0.065 + dPos * dPos * 6.5)
+          glowStep = 0.00065 / (0.070 + dPos * dPos * 7.2)
           glow' = glow + glowStep
         in
           if s.d < eps then
             { hit: Just { dist: t, pos: p, matId: s.matId }, glow: glow' }
           else
-            go (i + 1) (t + s.d * 0.86) glow'
+            go (i + 1) (t + s.d * 0.88) glow'
   in
     go 0 tStart 0.0
 
@@ -414,19 +389,30 @@ calcCrystalNormal params p =
   in
     normalize3 (add3 (add3 s1 s2) (add3 s3 s4))
 
--- | Spectral palette for the 8 PureScript compilation target rays:
--- | 0 JS Gold | 1 Rust Ember | 2 Go Cyan | 3 Erlang Crimson
--- | 4 Python Azure | 5 PHP Violet | 6 WGSL Neon Plasma | 7 Scheme Emerald
-targetSpectrumColor :: Int -> Vec3
+-- | True physical rainbow dispersion palette (warm top -> cool bottom, ROYGBIV):
+-- | 0 Erlang Crimson (#f44b74) | 1 Rust Ember (#ff7a3d)   | 2 JavaScript Gold (#f7df1e)
+-- | 3 Scheme Emerald (#34d399) | 4 WGSL Mint (#38f8c4)    | 5 Go Cyan (#29d3f2)
+-- | 6 Python Azure (#4ea8ff)   | 7 PHP Violet (#a78bfa)
+targetSpectrumColor :: Number -> Vec3
 targetSpectrumColor idx =
-  if idx == 0 then vec3 1.00 0.80 0.08
-  else if idx == 1 then vec3 1.00 0.38 0.10
-  else if idx == 2 then vec3 0.04 0.86 1.00
-  else if idx == 3 then vec3 1.00 0.14 0.40
-  else if idx == 4 then vec3 0.18 0.56 1.00
-  else if idx == 5 then vec3 0.62 0.30 1.00
-  else if idx == 6 then vec3 0.98 0.16 0.88
-  else vec3 0.08 0.94 0.52
+  if idx < 0.5 then vec3 0.96 0.29 0.45
+  else if idx < 1.5 then vec3 1.00 0.48 0.24
+  else if idx < 2.5 then vec3 0.97 0.87 0.12
+  else if idx < 3.5 then vec3 0.20 0.83 0.60
+  else if idx < 4.5 then vec3 0.22 0.97 0.77
+  else if idx < 5.5 then vec3 0.16 0.83 0.95
+  else if idx < 6.5 then vec3 0.31 0.66 1.00
+  else vec3 0.65 0.55 0.98
+
+-- | Look up the active target's exact linear spectral color from `params.targetIdx`.
+activeLinearAccent :: Params -> Vec3
+activeLinearAccent params =
+  let
+    wrapped = Math.modF (Math.maxF 0.0 params.targetIdx) 8.0
+    specLin = toLinear (targetSpectrumColor (Math.floor (wrapped + 0.01)))
+    hostLin = toLinear params.accent
+  in
+    mix3 specLin hostLin 0.38
 
 -- | Saturated cosine spectral interference palette for thin-film iridescence and diamond fire.
 spectralFire :: Number -> Vec3
@@ -436,7 +422,7 @@ spectralFire phase =
     (0.50 + 0.50 * Math.cos (6.28318 * (phase + 0.33)))
     (0.50 + 0.50 * Math.cos (6.28318 * (phase + 0.67)))
 
--- | High-contrast darkroom jewelry studio environment map for crisp diamond facet reflections.
+-- | High-contrast darkroom jewelry studio environment map for crisp diamond-sapphire reflections.
 sampleStudioEnv :: Params -> Vec3 -> Vec3
 sampleStudioEnv params dir =
   let
@@ -444,54 +430,63 @@ sampleStudioEnv params dir =
     dy = vec3Y dir
     mx = Math.clampF (vec2X params.mouse) (-1.0) 1.0
     my = Math.clampF (vec2Y params.mouse) (-1.0) 1.0
+    accentLin = activeLinearAccent params
 
-    -- Deep obsidian-sapphire studio dome creates rich dark mirror planes between highlights
+    -- Deep obsidian-sapphire studio dome creates rich dark mirror planes between facet glints
     domeT = Math.clampF (dy * 0.5 + 0.5) 0.0 1.0
-    baseDome = mix3 (vec3 0.0018 0.0035 0.011) (vec3 0.010 0.022 0.062) (safePow domeT 1.2)
+    baseDome = mix3 (vec3 0.0012 0.0028 0.011) (vec3 0.008 0.022 0.072) (safePow domeT 1.35)
 
     -- Razor-sharp overhead softbox strip for crisp luxury diamond reflections
-    strip1Dir = normalize3 (vec3 (-0.42 + mx * 0.38) (0.78 + my * 0.24) 0.46)
-    strip1 = safePow (Math.maxF (dot3 dir strip1Dir) 0.0) 56.0 * 1.45
-    strip1Core = safePow (Math.maxF (dot3 dir strip1Dir) 0.0) 240.0 * 3.8
+    strip1Dir = normalize3 (vec3 (-0.40 + mx * 0.36) (0.80 + my * 0.22) 0.44)
+    strip1 = safePow (Math.maxF (dot3 dir strip1Dir) 0.0) 72.0 * 1.15
+    strip1Core = safePow (Math.maxF (dot3 dir strip1Dir) 0.0) 320.0 * 3.4
 
     -- Cool ice-sapphire rim fill on upper right back
-    strip2Dir = normalize3 (vec3 (0.68 - mx * 0.22) 0.44 (-0.58))
-    strip2 = safePow (Math.maxF (dot3 dir strip2Dir) 0.0) 36.0 * 0.85
+    strip2Dir = normalize3 (vec3 (0.68 - mx * 0.22) 0.46 (-0.56))
+    strip2 = safePow (Math.maxF (dot3 dir strip2Dir) 0.0) 44.0 * 0.78
 
     -- Incoming pure white PureScript source glint on left horizon
-    inDir = normalize3 (vec3 (-0.94) 0.16 0.30)
-    inGlow = safePow (Math.maxF (dot3 dir inDir) 0.0) 36.0 * (1.25 + params.pulse * 0.85)
+    inDir = normalize3 (vec3 (-0.95) 0.14 0.28)
+    inGlow = safePow (Math.maxF (dot3 dir inDir) 0.0) 48.0 * (0.95 + params.pulse * 0.75)
 
     -- Vivid chromatic prism dispersion band glowing along the right exit horizon
-    outDir = normalize3 (vec3 0.90 (-0.08) 0.42)
-    outAmt = safePow (Math.maxF (dot3 dir outDir) 0.0) 9.0
-    prismBand = spectralFire (dy * 1.15 + dx * 0.30 + params.time * 0.08)
-    accentBand = mix3 prismBand params.accent (0.55 + 0.25 * params.pulse)
-    rightGlow = scale3 (outAmt * (1.15 + params.pulse * 1.15)) accentBand
+    outDir = normalize3 (vec3 0.90 (-0.06) 0.42)
+    outAmt = safePow (Math.maxF (dot3 dir outDir) 0.0) 12.0
+    prismBand = toLinear (spectralFire (dy * 1.15 + dx * 0.30 + params.time * 0.08))
+    accentBand = mix3 prismBand accentLin (0.62 + 0.22 * params.pulse)
+    rightGlow = scale3 (outAmt * (0.95 + params.pulse * 1.05)) accentBand
 
-    -- Tight specular sparkle tracking the cursor
-    glintDir = normalize3 (vec3 (mx * 0.68) (0.52 - my * 0.38) 0.72)
-    glint = safePow (Math.maxF (dot3 dir glintDir) 0.0) 160.0 * 2.4
+    -- Tight specular diamond sparkle tracking the cursor
+    glintDir = normalize3 (vec3 (mx * 0.66) (0.52 - my * 0.36) 0.72)
+    glint = safePow (Math.maxF (dot3 dir glintDir) 0.0) 210.0 * 2.2
   in
     add3
-      (add3 baseDome (scale3 (strip1 + strip1Core + inGlow + glint) (vec3 0.94 0.97 1.0)))
-      (add3 (scale3 strip2 (vec3 0.38 0.66 1.0)) rightGlow)
+      (add3 baseDome (scale3 (strip1 + strip1Core + inGlow + glint) (vec3 0.93 0.97 1.0)))
+      (add3 (scale3 strip2 (vec3 0.24 0.56 1.0)) rightGlow)
 
--- | Physically-inspired optical crystal shading:
--- | Deep sapphire-obsidian glass body, double-boundary 3-channel RGB chromatic dispersion,
--- | sharp Fresnel mirror contrast, internal caustics, and razor-crisp facet-ridge glints.
+-- | Physically-inspired luxury diamond-sapphire optical crystal shading:
+-- | Deep sapphire-obsidian body, double-boundary 3-channel RGB chromatic dispersion,
+-- | crisp darkroom Fresnel mirror contrast, internal photonic refraction surge synced
+-- | to the active target ray, and razor-sharp facet-ridge glints.
 shadeCrystal :: Params -> Vec3 -> Hit -> Vec3
 shadeCrystal params rd hit =
   let
+    t = params.time
+    accentLin = activeLinearAccent params
+    activeIdx = Math.modF (Math.maxF 0.0 params.targetIdx) 8.0
+    activeFrac = activeIdx / 7.0
+    selAng = Math.mix 0.54 (-0.58) activeFrac
+
     n = calcNormal params hit.pos 0.0012
     nWide = calcNormal params hit.pos 0.017
     -- Sharp facet-ridge curvature highlights every seam between the 16 gem planes
-    ridge = Math.clampF (length3 (sub3 n nWide) * 3.1) 0.0 1.0
+    ridgeRaw = Math.clampF (length3 (sub3 n nWide) * 3.1) 0.0 1.0
+    ridge = safePow ridgeRaw 1.25
 
     viewDir = neg3 rd
     ndotv = Math.clampF (dot3 n viewDir) 0.0 1.0
     -- Diamond Fresnel reflectance (n ~ 2.4 -> F0 ~ 0.16)
-    fresnel = 0.14 + 0.86 * safePow (1.0 - ndotv) 3.8
+    fresnel = 0.14 + 0.86 * safePow (1.0 - ndotv) 3.9
 
     -- First boundary Snell refraction across 3 chromatic channels (R / G / B IORs)
     refrR1 = refract3 rd n (1.0 / 1.42)
@@ -513,102 +508,91 @@ shadeCrystal params rd hit =
     envB = vec3Z (sampleStudioEnv params refrB2)
     dispersedEnv = vec3 envR envG envB
 
-    -- Deep midnight-sapphire Beer-Lambert glass absorption for rich jewel volume depth
+    -- Deep luxury midnight-sapphire Beer-Lambert glass absorption for rich jewel facet depth
     thick = exit.thickness
     absorb = vec3
-      (Math.exp (negate (thick * 1.25)))
-      (Math.exp (negate (thick * 0.82)))
-      (Math.exp (negate (thick * 0.36)))
+      (Math.exp (negate (thick * 2.15)))
+      (Math.exp (negate (thick * 1.42)))
+      (Math.exp (negate (thick * 0.56)))
     transmitted = mul3 dispersedEnv absorb
 
-    -- Vivid internal prismatic caustics and rainbow diamond fire (kept saturated, never milky)
-    causticPhase = dot3 backN viewDir * 1.55 + thick * 0.65 + params.time * 0.10
-    causticWave = safePow (Math.abs (Math.sin (vec3Y exit.pos * 6.5 + vec3X exit.pos * 4.8 - params.time * 1.8))) 4.0
-    fireCol = mix3 (spectralFire causticPhase) params.accent (0.50 + 0.25 * params.pulse)
-    internalFire = scale3 (0.14 + causticWave * 0.48 + params.pulse * 0.38) fireCol
+    -- Internal prismatic caustics and rainbow diamond fire localized to crisp caustic ribbons
+    causticPhase = dot3 backN viewDir * 1.65 + thick * 0.72 + t * 0.10
+    causticWave = safePow (Math.abs (Math.sin (vec3Y exit.pos * 7.0 + vec3X exit.pos * 5.2 - t * 1.9))) 5.0
+    fireCol = mix3 (toLinear (spectralFire causticPhase)) accentLin (0.58 + 0.22 * params.pulse)
+    internalFire = scale3 (0.04 + causticWave * 0.42 + params.pulse * 0.24) fireCol
 
-    -- Crisp internal light corridor refracting the incoming white beam into target color
-    bob = Math.sin (params.time * 1.15) * 0.06
+    -- Photonic internal refraction surge:
+    -- Enters cool diamond-white on the left facet, catches the selected target's color cleanly
+    -- inside the crystal core, and bends toward the selected target's exit angle!
+    bob = Math.sin (t * 1.15) * 0.055
     localPos = sub3 hit.pos (vec3 0.0 bob 0.0)
-    corridorD = Math.abs (vec3Y localPos + vec3X localPos * 0.14)
-    corridor = Math.exp (negate (corridorD * corridorD * 36.0)) * (0.20 + params.pulse * 0.48)
-    corridorSplit = Math.smoothstep (-0.22) 0.40 (vec3X localPos)
-    corridorCol = scale3 corridor (mix3 (vec3 0.92 0.97 1.0) (mix3 (spectralFire (vec3Y localPos * 3.0 + 0.15)) params.accent 0.70) corridorSplit)
+    lx = vec3X localPos
+    ly = vec3Y localPos
+    corridorSplit = Math.smoothstep (-0.20) 0.34 lx
+    inSlopeY = ly + lx * 0.16
+    outSlopeY = ly - lx * Math.sin selAng * 0.72 - Math.mix 0.08 (-0.08) activeFrac * corridorSplit
+    corridorD = Math.mix inSlopeY outSlopeY corridorSplit
+    corridorMask = Math.exp (negate (corridorD * corridorD * 44.0))
 
-    -- Subtle glowing core spark deep inside the faceted gem
+    -- Traveling internal photon packet sweeping left -> right through the crystal core
+    -- (+ params.pulse accelerates strictly forward because dpulse/dt < 0)
+    surgeEnv = cometParts (lx * 0.85 - t * 1.45 + params.pulse * 0.45) 75.0 3.6
+    surgeAmp = 0.28 + surgeEnv.bead * (0.95 + params.pulse * 0.85) + surgeEnv.tail * 0.42 + params.pulse * 0.50
+    surgeHue = mix3 (vec3 0.94 0.97 1.0) (mix3 accentLin (vec3 1.0 0.98 0.96) 0.22) corridorSplit
+    corridorCol = scale3 (corridorMask * surgeAmp) surgeHue
+
+    -- Concentrated crystalline core spark catching the selected target's hue
     coreDist = length3 localPos
-    heartGlow = Math.exp (negate (coreDist * coreDist * 4.2)) * (0.14 + params.pulse * 0.38)
-    heartCol = scale3 heartGlow (mix3 (vec3 0.42 0.72 1.0) params.accent 0.78)
+    heartPulse = 0.12 + surgeEnv.bead * 0.28 + params.pulse * 0.36
+    heartGlow = Math.exp (negate (coreDist * coreDist * 6.5)) * heartPulse
+    heartCol = scale3 heartGlow (mix3 (vec3 0.16 0.44 1.0) accentLin 0.78)
 
     -- Mirror reflection on the outer diamond facet
     reflDir = reflect3 rd n
     reflCol = sampleStudioEnv params reflDir
 
-    -- Interactive mouse spotlight & sharp studio key highlight
+    -- Interactive mouse spotlight and razor-sharp studio diamond key highlight
     mx = Math.clampF (vec2X params.mouse) (-1.0) 1.0
     my = Math.clampF (vec2Y params.mouse) (-1.0) 1.0
-    keyDir = normalize3 (vec3 (-0.38 + mx * 0.48) (0.76 + my * 0.28) 0.62)
+    keyDir = normalize3 (vec3 (-0.38 + mx * 0.46) (0.78 + my * 0.26) 0.60)
     halfKey = normalize3 (add3 keyDir viewDir)
-    specTight = safePow (Math.maxF (dot3 n halfKey) 0.0) 240.0 * 3.2
-    specBroad = safePow (Math.maxF (dot3 n halfKey) 0.0) 32.0 * 0.24
+    specTight = safePow (Math.maxF (dot3 n halfKey) 0.0) 280.0 * 3.4
+    specBroad = safePow (Math.maxF (dot3 n halfKey) 0.0) 42.0 * 0.20
 
-    -- Accent rim fire catching the right exit facets
-    rimDir = normalize3 (vec3 0.88 (-0.12) 0.44)
-    rimAmt = safePow (Math.maxF (dot3 n rimDir) 0.0) 5.0 * (0.55 + params.pulse * 0.75)
-    rimLight = scale3 rimAmt params.accent
+    -- Active-target rim fire catching the right exit facets
+    rimDir = normalize3 (vec3 0.88 (Math.sin selAng * 0.35) 0.42)
+    rimAmt = safePow (Math.maxF (dot3 n rimDir) 0.0) 5.5 * (0.58 + surgeEnv.bead * 0.45 + params.pulse * 0.85)
+    rimLight = scale3 rimAmt accentLin
 
     -- Razor-sharp gleaming edge highlights along every diamond facet seam
-    edgeGlow = scale3 (ridge * (0.42 + fresnel * 0.85 + params.pulse * 0.65)) (mix3 (vec3 0.88 0.95 1.0) params.accent 0.52)
+    edgeGlow = scale3 (ridge * (0.38 + fresnel * 0.92 + params.pulse * 0.65)) (mix3 (vec3 0.78 0.92 1.0) accentLin 0.48)
 
-    interior = add3 (add3 (scale3 1.15 transmitted) internalFire) (add3 heartCol corridorCol)
-    surface = mix3 interior (scale3 1.10 reflCol) fresnel
+    interior = add3 (add3 (scale3 1.25 transmitted) internalFire) (add3 heartCol corridorCol)
+    surface = mix3 interior (scale3 1.05 reflCol) fresnel
   in
     add3
-      (add3 surface (scale3 (specTight + specBroad) (vec3 1.0 0.99 0.98)))
+      (add3 surface (scale3 (specTight + specBroad) (vec3 0.98 0.99 1.0)))
       (add3 rimLight edgeGlow)
 
--- | Shade floating PureScript `< >` crystalline chevrons (smoked sapphire glass + vivid accent bevel).
-shadeChevron :: Params -> Vec3 -> Hit -> Vec3
-shadeChevron params rd hit =
-  let
-    n = calcNormal params hit.pos 0.0014
-    nWide = calcNormal params hit.pos 0.015
-    bevelEdge = Math.clampF (length3 (sub3 n nWide) * 2.6) 0.0 1.0
-    viewDir = neg3 rd
-    ndotv = Math.clampF (dot3 n viewDir) 0.0 1.0
-    fresnel = 0.14 + 0.86 * safePow (1.0 - ndotv) 3.4
-
-    refl = sampleStudioEnv params (reflect3 rd n)
-    refr = scale3 0.38 (sampleStudioEnv params (refract3 rd n (1.0 / 1.50)))
-
-    mx = Math.clampF (vec2X params.mouse) (-1.0) 1.0
-    my = Math.clampF (vec2Y params.mouse) (-1.0) 1.0
-    keyDir = normalize3 (vec3 (-0.3 + mx * 0.45) (0.8 + my * 0.25) 0.6)
-    spec = safePow (Math.maxF (dot3 n (normalize3 (add3 keyDir viewDir))) 0.0) 128.0 * 1.9
-
-    -- Deep smoked sapphire crystal core with blazing accent-lit beveled edges
-    body = mix3 (vec3 0.016 0.026 0.058) refr 0.60
-    edgeFire = scale3 (bevelEdge * (0.46 + params.pulse * 0.85) + fresnel * 0.26) (mix3 (vec3 0.78 0.90 1.0) params.accent 0.68)
-  in
-    add3 (add3 (mix3 body refl fresnel) (scale3 spec (vec3 0.96 0.98 1.0))) edgeFire
-
--- | Shade tilted precision optical orbital refraction ring (anodized obsidian titanium + photon arc).
+-- | Shade tilted precision optical orbital refraction ring (anodized obsidian titanium + photon arcs).
 shadeOrbitalRing :: Params -> Vec3 -> Hit -> Vec3
 shadeOrbitalRing params rd hit =
   let
+    accentLin = activeLinearAccent params
     n = calcNormal params hit.pos 0.0016
     viewDir = neg3 rd
     ndotv = Math.clampF (dot3 n viewDir) 0.0 1.0
-    fresnel = 0.16 + 0.84 * safePow (1.0 - ndotv) 3.2
+    fresnel = 0.18 + 0.82 * safePow (1.0 - ndotv) 3.2
     refl = sampleStudioEnv params (reflect3 rd n)
 
-    -- Crisp traveling orbital photon arc racing around the ring perimeter
+    -- Crisp traveling orbital photon arcs racing smoothly around the ring perimeter
     ang = Math.atan2 (vec3Z hit.pos) (vec3X hit.pos)
-    arc1 = safePow (Math.maxF 0.0 (Math.cos (ang - params.time * 1.45))) 14.0
-    arc2 = safePow (Math.maxF 0.0 (Math.cos (ang + params.time * 0.95 + 2.4))) 18.0
-    energyArc = scale3 (arc1 * (0.95 + params.pulse * 1.7) + arc2 * 0.45) (mix3 params.accent (vec3 1.0 0.98 0.95) 0.24)
+    arc1 = safePow (Math.maxF 0.0 (Math.cos (ang - params.time * 1.55))) 16.0
+    arc2 = safePow (Math.maxF 0.0 (Math.cos (ang + params.time * 1.05 + 2.4))) 22.0
+    energyArc = scale3 (arc1 * (1.15 + params.pulse * 1.8) + arc2 * 0.52) (mix3 accentLin (vec3 1.0 0.99 0.97) 0.30)
 
-    metalBase = mix3 (vec3 0.014 0.022 0.044) refl (0.48 + 0.42 * fresnel)
+    metalBase = mix3 (vec3 0.012 0.022 0.052) refl (0.46 + 0.44 * fresnel)
   in
     add3 metalBase energyArc
 
@@ -638,6 +622,7 @@ hash22 p =
 mineralCavern :: Params -> Vec2 -> Vec2 -> Vec3
 mineralCavern params screenP prismCenter =
   let
+    accentLin = activeLinearAccent params
     -- Shift into strictly positive domain (+37.0) so floor and local fractional coords stay seamless
     px = vec2X screenP * 4.4 + 37.0
     py = vec2Y screenP * 4.4 + 37.0
@@ -683,7 +668,7 @@ mineralCavern params screenP prismCenter =
     prismDist = length2 toPrism
     prismLightDir = normalize3 (vec3 (vec2X toPrism) (vec2Y toPrism) 0.52)
     prismNdotL = Math.maxF (dot3 fNorm prismLightDir) 0.0
-    prismFalloff = Math.exp (negate (prismDist * prismDist * 2.8))
+    prismFalloff = Math.exp (negate (prismDist * prismDist * 3.0))
 
     -- Interactive cursor light glancing directly under the pointer across obsidian facets
     mx = Math.clampF (vec2X params.mouse) (-1.0) 1.0 * 0.5 * params.aspect
@@ -700,13 +685,13 @@ mineralCavern params screenP prismCenter =
     -- Deep calm obsidian base calibrated to harmonize with #080b14
     toneVar = vec2X r2.id
     obsidianBase = mix3 (vec3 0.0014 0.0024 0.0068) (vec3 0.0034 0.0054 0.0135) toneVar
-    facetLit = scale3 (prismNdotL * prismFalloff * (0.022 + params.pulse * 0.032)) (mix3 (vec3 0.20 0.42 0.95) params.accent 0.65)
-    ridgeGlow = scale3 (ridgeLine * (prismFalloff * 0.016 + waveBand * 0.095 + mouseSpec * 0.35)) (mix3 (vec3 0.36 0.64 1.0) params.accent 0.72)
-    mouseGlow = scale3 mouseSpec (mix3 (vec3 0.60 0.80 1.0) params.accent 0.45)
+    facetLit = scale3 (prismNdotL * prismFalloff * (0.022 + params.pulse * 0.034)) (mix3 (vec3 0.14 0.36 0.95) accentLin 0.68)
+    ridgeGlow = scale3 (ridgeLine * (prismFalloff * 0.016 + waveBand * 0.095 + mouseSpec * 0.35)) (mix3 (vec3 0.32 0.62 1.0) accentLin 0.72)
+    mouseGlow = scale3 mouseSpec (mix3 (vec3 0.55 0.78 1.0) accentLin 0.45)
 
-    -- Atmospheric deep sapphire & accent nebula aura behind the prism
-    nebula = scale3 (Math.exp (negate (prismDist * prismDist * 3.6)) * (0.022 + params.pulse * 0.028)) (mix3 (vec3 0.08 0.20 0.55) params.accent 0.52)
-    nebulaCore = scale3 (Math.exp (negate (prismDist * prismDist * 13.0)) * (0.036 + params.pulse * 0.045)) (mix3 (vec3 0.35 0.62 1.0) params.accent 0.60)
+    -- Atmospheric deep sapphire and accent nebula aura behind the prism
+    nebula = scale3 (Math.exp (negate (prismDist * prismDist * 3.8)) * (0.020 + params.pulse * 0.028)) (mix3 (vec3 0.06 0.18 0.55) accentLin 0.56)
+    nebulaCore = scale3 (Math.exp (negate (prismDist * prismDist * 14.0)) * (0.032 + params.pulse * 0.046)) (mix3 (vec3 0.28 0.58 1.0) accentLin 0.65)
   in
     add3 (add3 obsidianBase (add3 facetLit ridgeGlow)) (add3 mouseGlow (add3 nebula nebulaCore))
 
@@ -732,87 +717,195 @@ starDustLayer scaleVal speed screenP accent t =
     gate = Math.step 0.58 (hash21 (vec2 (ix + 9.2) (iy + 4.7)))
     moteCol = mix3 (vec3 0.82 0.91 1.0) accent (Math.step 0.62 (vec2X rnd) * 0.75)
   in
-    scale3 (spark * twinkle * gate * 0.16) moteCol
+    scale3 (spark * twinkle * gate * 0.15) moteCol
 
--- | Volumetric PureScript Optical Prism Beams:
--- | Left side: razor-crisp pure white incident beam entering the crystal.
--- | Right side: 8 jewel-toned chromatic target dispersion rays fanning across targets.
+-- | Sleek pure white incident beam entering from left with white photon pulses streaming INTO the crystal.
+evalIncidentBeam :: Params -> Vec2 -> Number -> Vec3
+evalIncidentBeam params relP wide =
+  let
+    bx = vec2X relP
+    by = vec2Y relP
+    t = params.time
+    inCos = 0.98545
+    inSin = 0.16997
+    inAlong = negate (bx * inCos - (by - 0.01) * inSin)
+    inPerp = Math.abs (bx * inSin + (by - 0.01) * inCos)
+    -- Taper cleanly over the left hero typography while staying razor-crisp entering the crystal
+    textSoften = Math.mix 1.0 (0.38 + 0.62 * (1.0 - Math.smoothstep 0.20 0.56 inAlong)) wide
+    inMask = Math.smoothstep (-0.01) 0.13 inAlong * (1.0 - Math.smoothstep 0.36 (Math.mix 0.86 1.24 wide) inAlong) * textSoften
+    inCore = Math.exp (negate (inPerp * inPerp * 16500.0)) * 0.88
+    inSheath = Math.exp (negate (inPerp * inPerp * 1050.0)) * 0.082
+
+    -- Two staggered white photon packet streams moving strictly inward toward the crystal (- pulse accelerates inward)
+    inPkt1 = cometParts (inAlong * 2.8 + t * 0.96 - params.pulse * 0.28) 230.0 5.2
+    inPkt2 = cometParts (inAlong * 4.8 + t * 1.56 - params.pulse * 0.42 + 0.48) 290.0 6.2
+    inBeadSpot = Math.exp (negate (inPerp * inPerp * 5400.0))
+    inTailSpot = Math.exp (negate (inPerp * inPerp * 10800.0))
+    inPhotonEnergy =
+      inBeadSpot * (inPkt1.bead * 1.10 + inPkt2.bead * 0.62)
+        + inTailSpot * (inPkt1.tail * 0.44 + inPkt2.tail * 0.24)
+
+    inPulse = 1.0 + params.pulse * 0.42
+    whiteBase = add3 (scale3 inCore (vec3 1.0 0.99 1.0)) (scale3 inSheath (vec3 0.56 0.78 1.0))
+    whitePhotons = scale3 inPhotonEnergy (vec3 1.0 0.99 1.0)
+  in
+    scale3 (inMask * inPulse) (add3 whiteBase whitePhotons)
+
+-- | Vivid photonic energy packets (glowing beads + crisp comet tails + micro-sparkle harmonics)
+-- | traveling smoothly outward along the selected active target ray.
+evalActivePhotons :: Params -> Number -> Number -> Number -> Number -> Number -> Number -> Number -> Vec3 -> Vec3
+evalActivePhotons params fi along perp perpSigned wHot wActiveCore actCore beamCol =
+  let
+    t = params.time
+    pHot = perp / wHot
+    hotFilament = Math.exp (negate (pHot * pHot * 2.2))
+
+    -- Two interleaved outward photon streams (+ params.pulse accelerates strictly outward since dpulse/dt < 0)
+    pkt1 = cometParts (along * 4.4 - t * 1.72 + params.pulse * 0.62) 220.0 4.8
+    pkt2 = cometParts (along * 7.6 - t * 2.95 + params.pulse * 0.95 + 0.41) 300.0 5.8
+
+    pOrb = perp / (wHot * 2.45)
+    orbSpot = Math.exp (negate (pOrb * pOrb * 1.35))
+    pOrbHalo = perp / (wActiveCore * 2.4)
+    orbHalo = Math.exp (negate (pOrbHalo * pOrbHalo * 1.2))
+
+    beadCoreSum = pkt1.bead * 1.55 + pkt2.bead * 1.05
+    tailSum = pkt1.tail * 0.95 + pkt2.tail * 0.58
+
+    -- Micro-sparkle harmonics dancing tightly along the active ray axis
+    sparkOsc =
+      Math.sin (along * 54.0 - t * 9.8 + params.pulse * 2.4)
+        * Math.cos (along * 31.0 - t * 5.6 + fi * 1.9)
+    sparkPeak = safePow (Math.maxF 0.0 sparkOsc) 4.0
+    sparkOff = Math.sin (along * 38.0 - t * 6.4) * wActiveCore * 0.65
+    pSpark = Math.abs (perpSigned - sparkOff) / (wHot * 1.45)
+    sparkMask = Math.exp (negate (pSpark * pSpark * 2.0)) * sparkPeak
+
+    photonicBoost = 1.0 + params.pulse * 0.72
+    beadColor = mix3 beamCol (vec3 1.0 0.99 0.99) 0.78
+    sparkColor = mix3 beamCol (vec3 1.0 0.99 0.98) 0.72
+  in
+    add3
+      (scale3 (orbSpot * beadCoreSum * 1.35 * photonicBoost) beadColor)
+      (add3
+        (scale3 ((orbHalo * beadCoreSum * 0.65 + (actCore * 0.85 + hotFilament * 0.55) * tailSum) * photonicBoost) beamCol)
+        (scale3 (sparkMask * 1.45 * photonicBoost) sparkColor))
+
+-- | Evaluate a single spectral dispersion ray (index 0 = top crimson -> index 7 = bottom violet).
+evalDispersionRay :: Params -> Vec2 -> Vec3 -> Number -> Number -> Number -> Number -> Vec3
+evalDispersionRay params relP accentLin activeIdx fanSpread waveFront fi =
+  let
+    bx = vec2X relP
+    by = vec2Y relP
+    t = params.time
+    frac = fi / 7.0
+    -- Even warm-to-cool angular fan: Index 0 top (+0.54 rad) -> Index 7 bottom (-0.58 rad)
+    ang = Math.mix (0.54 * fanSpread) (-0.58 * fanSpread) frac
+    ca = Math.cos ang
+    sa = Math.sin ang
+
+    -- Stagger exit positions cleanly along the crystal's right facet so rays stay distinct from birth
+    exitX = 0.072 - Math.abs (frac - 0.5) * 0.022
+    exitY = Math.mix 0.044 (-0.044) frac
+    rx = bx - exitX
+    ry = by - exitY
+    along = rx * ca + ry * sa
+    perpSigned = negate rx * sa + ry * ca
+    perp = Math.abs perpSigned
+    alongPos = Math.maxF 0.0 along
+
+    -- Sharp selection weight for active ray + gentle sympathetic neighbor shimmer weight
+    diff = Math.abs (fi - activeIdx)
+    actW = Math.exp (negate (diff * diff * 18.0))
+    neighborW = Math.exp (negate (diff * diff * 0.85)) * (1.0 - actW)
+
+    -- Beam widths: sleek inactive rays vs tighter white-hot core + rich wide bloom on active ray
+    wInactive = 0.0036 + alongPos * 0.016
+    wHot = 0.0022 + alongPos * 0.0072
+    wActiveCore = 0.0052 + alongPos * 0.022
+    wActiveBloom = 0.018 + alongPos * 0.068
+
+    pInact = perp / wInactive
+    inactCore = Math.exp (negate (pInact * pInact * 1.9))
+    pInactSheath = perp / (wInactive * 2.8)
+    inactSheath = Math.exp (negate (pInactSheath * pInactSheath)) * 0.24
+
+    pHot = perp / wHot
+    hotFilament = Math.exp (negate (pHot * pHot * 2.2))
+
+    pAct = perp / wActiveCore
+    actCore = Math.exp (negate (pAct * pAct * 1.5))
+
+    pBloom = perp / wActiveBloom
+    actBloom = Math.exp (negate (pBloom * pBloom * 1.15))
+
+    emerge = Math.smoothstep 0.015 0.11 along
+    inactMask = emerge * Math.exp (negate (alongPos * 0.72))
+    actMask = emerge * Math.exp (negate (alongPos * 0.34))
+
+    -- Exact physical rainbow color (linearized for deep jewel saturation through ACES)
+    baseCol = toLinear (targetSpectrumColor fi)
+    beamCol = mix3 baseCol accentLin (actW * 0.30)
+    hotTint = mix3 beamCol (vec3 1.0 0.99 0.98) 0.70
+
+    -- Refined translucent inactive rainbow ray (~0.32x) with gentle sympathetic photonic shimmer
+    subPkt = cometParts (along * 3.4 - t * (0.95 + frac * 0.30) + fi * 0.39) 130.0 4.6
+    subShimmer = 1.0 + (subPkt.bead * 0.36 + subPkt.tail * 0.18) * (0.35 + neighborW * 1.35)
+    inactContrib =
+      scale3
+        ((1.0 - actW) * inactMask * subShimmer * (0.32 + neighborW * 0.08))
+        (scale3 (inactCore * 0.96 + inactSheath) baseCol)
+
+    -- Dramatically dominant selected active ray with white-hot core, wide bloom, and photonic packets
+    crest = Math.exp (negate ((along - waveFront) * (along - waveFront) * 44.0)) * params.pulse
+    actBasePower = 1.0 + params.pulse * 0.55 + crest * 1.65
+    actRayBody =
+      add3
+        (scale3 ((actCore * 1.18 + actBloom * 0.42) * actBasePower) beamCol)
+        (scale3 (hotFilament * (0.85 + params.pulse * 0.55 + crest * 1.45)) hotTint)
+    photonicPackets = evalActivePhotons params fi along perp perpSigned wHot wActiveCore actCore beamCol
+    actContrib = scale3 (actW * actMask) (add3 actRayBody photonicPackets)
+  in
+    add3 inactContrib actContrib
+
+-- | Volumetric PureScript Optical Prism Beams with Photonic Circulation:
+-- | Left side: sleek pure white incident beam with luminous photon pulses streaming INTO the crystal.
+-- | Right side: 8 physical ROYGBIV warm-to-cool dispersion rays (Erlang top -> PHP bottom).
 evalOpticalBeams :: Params -> Vec2 -> Number -> Vec3
 evalOpticalBeams params relP wide =
   let
     bx = vec2X relP
     by = vec2Y relP
     t = params.time
+    accentLin = activeLinearAccent params
 
-    -- 1. Single pure white incident laser beam entering from mid-left into left crystal facet
-    inCos = 0.98384
-    inSin = 0.17903
-    inAlong = negate (bx * inCos - (by - 0.01) * inSin)
-    inPerp = Math.abs (bx * inSin + (by - 0.01) * inCos)
-    -- Taper cleanly toward the left edge so Hero typography stays ultra-legible
-    inMask = Math.smoothstep (-0.02) 0.16 inAlong * (1.0 - Math.smoothstep 0.36 (Math.mix 0.88 1.28 wide) inAlong)
-    inCore = Math.exp (negate (inPerp * inPerp * 7800.0)) * 1.15
-    inSheath = Math.exp (negate (inPerp * inPerp * 340.0)) * 0.13
-    inFlow = 0.86 + 0.14 * Math.sin (inAlong * 20.0 + t * 5.2)
-    inPulse = 1.0 + params.pulse * 0.55
-    whiteBeam = scale3 (inMask * inFlow * inPulse)
-      (add3 (scale3 inCore (vec3 1.0 0.99 1.0)) (scale3 inSheath (vec3 0.62 0.82 1.0)))
+    whiteBeam = evalIncidentBeam params relP wide
 
-    -- 2. Eight crisp spectral target dispersion rays fanning outward to the right of the prism
     activeIdx = Math.modF (Math.maxF 0.0 params.targetIdx) 8.0
     fanSpread = case params.mode of
       ClassicPrism -> 1.0
-      DispersionWave -> 1.24 + 0.07 * Math.sin (t * 1.6)
+      DispersionWave -> 1.18 + 0.06 * Math.sin (t * 1.6)
       LatticeForge -> 0.88
-
-    -- Traveling photon crest racing down the spectrum whenever a target switches
-    waveFront = (1.0 - params.pulse) * 1.05
+    waveFront = 0.08 + (1.0 - params.pulse) * 0.72
 
     goBeam i acc =
       if i >= 8 then
         acc
       else
         let
-          fi = Int.toNumber i
-          frac = fi / 7.0
-          ang = Math.mix (0.42 * fanSpread) (-0.54 * fanSpread) frac
-          ca = Math.cos ang
-          sa = Math.sin ang
-          -- Beam emerges cleanly from right exit facet near (0.06, -0.005)
-          rx = bx - 0.06
-          ry = by + 0.005
-          along = rx * ca + ry * sa
-          perp = Math.abs (negate rx * sa + ry * ca)
-          -- Crisp optical beam widening gently with diffraction along ray distance
-          width = 0.0052 + Math.maxF 0.0 along * 0.028
-          core = Math.exp (negate ((perp / width) * (perp / width) * 1.85))
-          halo = Math.exp (negate ((perp / (width * 3.0)) * (perp / (width * 3.0)))) * 0.22
-
-          -- Active target beam resonance and exact live accent color sync
-          diff = Math.abs (fi - activeIdx)
-          wrapDiff = Math.minF diff (8.0 - diff)
-          actW = Math.exp (negate (wrapDiff * wrapDiff * 5.5))
-
-          -- Traveling energy crest along the ray during target switch pulse
-          crest = Math.exp (negate ((along - waveFront) * (along - waveFront) * 38.0)) * params.pulse
-          flow = 0.88 + 0.12 * Math.sin (along * 16.0 - t * (3.6 + frac * 1.4) + fi * 0.9)
-
-          alongMask = Math.smoothstep 0.03 0.20 along * Math.exp (negate (Math.maxF 0.0 along * 1.05))
-          intensity = alongMask * flow * (0.24 + actW * (0.62 + params.pulse * 0.82) + crest * (0.30 + actW * 1.15))
-
-          baseCol = targetSpectrumColor i
-          beamCol = mix3 baseCol params.accent (actW * 0.72)
-          -- Focused luminous filament inside the active ray (calibrated to preserve jewel saturation)
-          hotCore = scale3 (core * alongMask * (0.04 + actW * (0.28 + crest * 0.58))) (mix3 beamCol (vec3 1.0 0.99 0.97) 0.42)
-          contrib = add3 (scale3 ((core * 0.92 + halo) * intensity) beamCol) hotCore
+          contrib = evalDispersionRay params relP accentLin activeIdx fanSpread waveFront (Int.toNumber i)
         in
           goBeam (i + 1) (add3 acc contrib)
 
     spectralFan = goBeam 0 (vec3 0.0 0.0 0.0)
 
-    -- 3. Subtle chromatic exit caustic flash at the right refraction face
-    exitSparkD = length2 (vec2 (bx - 0.14) (by + 0.005))
-    exitSpark = scale3 (Math.exp (negate (exitSparkD * exitSparkD * 52.0)) * (0.08 + params.pulse * 0.26)) (mix3 (vec3 1.0 0.98 0.96) params.accent 0.62)
+    -- Vivid chromatic exit caustic flash anchored on the active target's exit facet point
+    activeFrac = activeIdx / 7.0
+    activeExitX = 0.115 - Math.abs (activeFrac - 0.5) * 0.018
+    activeExitY = Math.mix 0.044 (-0.044) activeFrac
+    exitSparkD = length2 (vec2 (bx - activeExitX) (by - activeExitY))
+    exitPulse = 0.16 + 0.07 * Math.sin (t * 4.2) + params.pulse * 0.42
+    exitSpark = scale3 (Math.exp (negate (exitSparkD * exitSparkD * 68.0)) * exitPulse) (mix3 accentLin (vec3 1.0 0.99 0.97) 0.45)
   in
     add3 (add3 whiteBeam spectralFan) exitSpark
 
@@ -842,27 +935,28 @@ shadePixel params uv =
     v = vec2Y uv
     aspect = Math.maxF 0.4 params.aspect
     t = params.time
+    accentLin = activeLinearAccent params
 
     -- Aspect-corrected Y-up viewport coordinates: height = 1.0, width = aspect
     sx = (u - 0.5) * aspect
     sy = 0.5 - v
     screenP = vec2 sx sy
 
-    -- Responsive framing: right-of-center (~+0.41) on desktop, gently centered on mobile
+    -- Responsive framing: right-of-center on desktop with generous runway for the 8 rainbow rays
     wide = Math.smoothstep 0.88 1.38 aspect
-    cx = Math.minF 0.42 (aspect * 0.23) * wide
+    cx = Math.minF 0.36 (aspect * 0.205) * wide
     cy = Math.mix 0.15 0.01 wide
     prismCenter = vec2 cx cy
     relP = vec2 (sx - cx) (sy - cy)
 
-    -- 1. Deep obsidian faceted mineral cavern backdrop + twinkling bokeh motes
+    -- 1. Deep obsidian faceted mineral cavern backdrop and twinkling bokeh motes
     cavern = mineralCavern params screenP prismCenter
-    motes1 = starDustLayer 12.0 0.035 screenP params.accent t
-    motes2 = starDustLayer 21.0 0.022 (vec2 (sx + 1.3) (sy - 0.7)) params.accent t
+    motes1 = starDustLayer 12.0 0.035 screenP accentLin t
+    motes2 = starDustLayer 21.0 0.022 (vec2 (sx + 1.3) (sy - 0.7)) accentLin t
     moteAura = 0.20 + 0.80 * Math.exp (negate (dot2 relP relP * 2.5))
     backdrop = add3 cavern (scale3 moteAura (add3 motes1 (scale3 0.65 motes2)))
 
-    -- 2. Incident pure white beam + 8-channel spectral target dispersion rays
+    -- 2. Incident white beam and 8-channel ROYGBIV photonic dispersion rays
     beams = evalOpticalBeams params relP wide
 
     -- 3. Tilt-shift 3D camera centered on the optical prism for zero perspective distortion
@@ -874,7 +968,7 @@ shadePixel params uv =
     my = Math.clampF (vec2Y params.mouse) (-1.0) 1.0
     camYaw = mx * 0.26 + Math.sin (t * 0.24) * 0.055
     camPitch = my * 0.16 + 0.13 + Math.cos (t * 0.19) * 0.028
-    camDist = 4.65
+    camDist = 4.90
     ro = rotY camYaw (rotX camPitch (vec3 0.0 0.0 camDist))
 
     fwd = normalize3 (neg3 ro)
@@ -882,9 +976,9 @@ shadePixel params uv =
     up = cross3 right fwd
     rd = normalize3 (add3 (add3 (scale3 px right) (scale3 py up)) (scale3 2.18 fwd))
 
-    -- Fast analytic bounding-sphere early-out (R = 2.15) so ~70% of viewport skips raymarching
+    -- Fast analytic bounding-sphere early-out (R = 2.00) so ~72% of viewport skips raymarching
     bDot = dot3 ro rd
-    cSph = dot3 ro ro - 4.6225
+    cSph = dot3 ro ro - 4.00
     disc = bDot * bDot - cSph
 
     sceneLinear =
@@ -895,8 +989,8 @@ shadePixel params uv =
           sqrtDisc = Math.sqrt (Math.maxF 0.0 disc)
           tEnter = Math.maxF 0.1 (negate bDot - sqrtDisc)
           tLeave = Math.minF 9.0 (negate bDot + sqrtDisc)
-          march = raymarchBounded params ro rd tEnter tLeave 58
-          auraCol = scale3 (march.glow * (0.14 + params.pulse * 0.16)) (mix3 (vec3 0.35 0.66 1.0) params.accent 0.56)
+          march = raymarchBounded params ro rd tEnter tLeave 56
+          auraCol = scale3 (march.glow * (0.14 + params.pulse * 0.18)) (mix3 (vec3 0.22 0.56 1.0) accentLin 0.62)
         in
           case march.hit of
             Nothing ->
@@ -906,12 +1000,10 @@ shadePixel params uv =
                 shaded =
                   if hit.matId == 1 then
                     shadeCrystal params rd hit
-                  else if hit.matId == 2 then
-                    shadeChevron params rd hit
                   else
                     shadeOrbitalRing params rd hit
                 -- Subtle volumetric scatter wrap so beams kiss the crystal edges cleanly
-                beamWrap = scale3 0.13 beams
+                beamWrap = scale3 0.14 beams
               in
                 add3 (add3 shaded beamWrap) (scale3 0.16 auraCol)
 
@@ -920,8 +1012,8 @@ shadePixel params uv =
     -- Mobile bottom contrast veil behind stacked hero text
     mobileVeil = 1.0 - (1.0 - wide) * 0.56 * Math.smoothstep 0.40 0.78 v
     -- Soft cinematic edge vignette
-    vig = 1.0 - ((u - 0.5) * (u - 0.5) * 0.32 + (v - 0.5) * (v - 0.5) * 0.40)
-    exposed = scale3 (Math.clampF (leftVeil * mobileVeil * vig) 0.22 1.02) sceneLinear
+    vig = 1.0 - ((u - 0.5) * (u - 0.5) * 0.30 + (v - 0.5) * (v - 0.5) * 0.38)
+    exposed = scale3 (Math.clampF (leftVeil * mobileVeil * vig) 0.22 1.04) sceneLinear
 
     -- 5. ACES filmic tone map + seamless dissolve into page background #080b14 at bottom edge
     srgb = toneMap exposed

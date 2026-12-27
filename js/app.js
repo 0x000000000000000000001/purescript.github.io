@@ -244,6 +244,7 @@
         if (pgSection) pgSection.scrollIntoView({ behavior: 'smooth' });
         if (playgroundCtrl) {
           playgroundCtrl.loadPreset('hero', true);
+          setTimeout(() => playgroundCtrl.focusEditor(true), 450);
         }
       });
     }
@@ -251,9 +252,22 @@
     const heroTryBtn = document.getElementById('hero-try-btn');
     if (heroTryBtn) {
       heroTryBtn.addEventListener('click', () => {
-        if (playgroundCtrl) playgroundCtrl.bootAndCompile();
+        if (playgroundCtrl) {
+          playgroundCtrl.bootAndCompile();
+          setTimeout(() => playgroundCtrl.focusEditor(true), 420);
+        }
       });
     }
+
+    document.querySelectorAll('a[href="#playground"]').forEach((link) => {
+      if (link === heroTryBtn) return;
+      link.addEventListener('click', () => {
+        if (playgroundCtrl) {
+          playgroundCtrl.bootAndCompile();
+          setTimeout(() => playgroundCtrl.focusEditor(true), 420);
+        }
+      });
+    });
   }
 
   function init() {

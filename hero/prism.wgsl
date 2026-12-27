@@ -19,6 +19,12 @@ struct Rec_d1_d2_id {
   id: vec2<f32>,
 }
 
+// PureScript record { bead, tail }
+struct Rec_bead_tail {
+  bead: f32,
+  tail: f32,
+}
+
 // PureScript record { dist, pos, matId }
 struct Rec_dist_pos_matId {
   dist: f32,
@@ -58,13 +64,6 @@ struct OctaCrystal {
   _2: f32,
 }
 
-// PureScript product ADT PrismHero.ChevronPrism
-struct ChevronPrism {
-  _0: vec3<f32>,
-  _1: vec3<f32>,
-  _2: f32,
-}
-
 // PureScript record { pos, thickness }
 struct Rec_pos_thickness {
   pos: vec3<f32>,
@@ -88,6 +87,32 @@ fn purwgsl_normalize3(v: vec3<f32>) -> vec3<f32> {
   }
 }
 
+fn targetSpectrumColor(idx: f32) -> vec3<f32> {
+  if (idx < 0.5) {
+    return vec3<f32>(0.96, 0.29, 0.45);
+  } else if (idx < 1.5) {
+    return vec3<f32>(1.0, 0.48, 0.24);
+  } else if (idx < 2.5) {
+    return vec3<f32>(0.97, 0.87, 0.12);
+  } else if (idx < 3.5) {
+    return vec3<f32>(0.2, 0.83, 0.6);
+  } else if (idx < 4.5) {
+    return vec3<f32>(0.22, 0.97, 0.77);
+  } else if (idx < 5.5) {
+    return vec3<f32>(0.16, 0.83, 0.95);
+  } else if (idx < 6.5) {
+    return vec3<f32>(0.31, 0.66, 1.0);
+  } else {
+    return vec3<f32>(0.65, 0.55, 0.98);
+  }
+}
+
+fn activeLinearAccent(params: Params) -> vec3<f32> {
+  let tmp_1: f32 = max(0.0, params.targetIdx);
+  let tmp: vec3<f32> = targetSpectrumColor(floor((tmp_1 - (8.0 * floor(tmp_1 / 8.0))) + 0.01));
+  return mix(tmp * tmp, params.accent * params.accent, 0.38);
+}
+
 fn hash21(p: vec2<f32>) -> f32 {
   let px: f32 = fract(p.x * 0.1031);
   let py: f32 = fract(p.y * 0.103);
@@ -101,6 +126,7 @@ fn hash22(p: vec2<f32>) -> vec2<f32> {
 }
 
 fn mineralCavern(params: Params, screenP: vec2<f32>, prismCenter: vec2<f32>) -> vec3<f32> {
+  let accentLin: vec3<f32> = activeLinearAccent(params);
   let px: f32 = (screenP.x * 4.4) + 37.0;
   let py: f32 = (screenP.y * 4.4) + 37.0;
   let ix: f32 = floor(px);
@@ -246,12 +272,12 @@ fn mineralCavern(params: Params, screenP: vec2<f32>, prismCenter: vec2<f32>) -> 
   let fNorm: vec3<f32> = purwgsl_normalize3(vec3<f32>((r2.id.x - 0.5) * 0.85, (r2.id.y - 0.5) * 0.85, 1.0));
   let toPrism: vec2<f32> = vec2<f32>(prismCenter.x - screenP.x, prismCenter.y - screenP.y);
   let prismDist: f32 = length(toPrism);
-  let prismFalloff: f32 = exp(-((prismDist * prismDist) * 2.8));
+  let prismFalloff: f32 = exp(-((prismDist * prismDist) * 3.0));
   let toMouse: vec2<f32> = vec2<f32>(((clamp(params.mouse.x, -1.0, 1.0) * 0.5) * params.aspect) - screenP.x, (clamp(params.mouse.y, -1.0, 1.0) * 0.5) - screenP.y);
   let mouseDist: f32 = length(toMouse);
   let mouseSpec: f32 = (pow(max(0.0001, max(dot(fNorm, purwgsl_normalize3(vec3<f32>(toMouse.x, toMouse.y, 0.4))), 0.0)), 14.0) * exp(-((mouseDist * mouseDist) * 4.5))) * 0.048;
   let waveR: f32 = (1.0 - params.pulse) * 1.45;
-  return (mix(vec3<f32>(0.0014, 0.0024, 0.0068), vec3<f32>(0.0034, 0.0054, 0.0135), r2.id.x) + ((mix(vec3<f32>(0.2, 0.42, 0.95), params.accent, 0.65) * ((max(dot(fNorm, purwgsl_normalize3(vec3<f32>(toPrism.x, toPrism.y, 0.52))), 0.0) * prismFalloff) * (0.022 + (params.pulse * 0.032)))) + (mix(vec3<f32>(0.36, 0.64, 1.0), params.accent, 0.72) * ((1.0 - smoothstep(0.0, 0.052, sqrt(max(0.0, r2.d2)) - sqrt(max(0.0, r2.d1)))) * (((prismFalloff * 0.016) + ((exp(-(((prismDist - waveR) * (prismDist - waveR)) * 48.0)) * params.pulse) * 0.095)) + (mouseSpec * 0.35)))))) + ((mix(vec3<f32>(0.6, 0.8, 1.0), params.accent, 0.45) * mouseSpec) + ((mix(vec3<f32>(0.08, 0.2, 0.55), params.accent, 0.52) * (exp(-((prismDist * prismDist) * 3.6)) * (0.022 + (params.pulse * 0.028)))) + (mix(vec3<f32>(0.35, 0.62, 1.0), params.accent, 0.6) * (exp(-((prismDist * prismDist) * 13.0)) * (0.036 + (params.pulse * 0.045))))));
+  return (mix(vec3<f32>(0.0014, 0.0024, 0.0068), vec3<f32>(0.0034, 0.0054, 0.0135), r2.id.x) + ((mix(vec3<f32>(0.14, 0.36, 0.95), accentLin, 0.68) * ((max(dot(fNorm, purwgsl_normalize3(vec3<f32>(toPrism.x, toPrism.y, 0.52))), 0.0) * prismFalloff) * (0.022 + (params.pulse * 0.034)))) + (mix(vec3<f32>(0.32, 0.62, 1.0), accentLin, 0.72) * ((1.0 - smoothstep(0.0, 0.052, sqrt(max(0.0, r2.d2)) - sqrt(max(0.0, r2.d1)))) * (((prismFalloff * 0.016) + ((exp(-(((prismDist - waveR) * (prismDist - waveR)) * 48.0)) * params.pulse) * 0.095)) + (mouseSpec * 0.35)))))) + ((mix(vec3<f32>(0.55, 0.78, 1.0), accentLin, 0.45) * mouseSpec) + ((mix(vec3<f32>(0.06, 0.18, 0.55), accentLin, 0.56) * (exp(-((prismDist * prismDist) * 3.8)) * (0.02 + (params.pulse * 0.028)))) + (mix(vec3<f32>(0.28, 0.58, 1.0), accentLin, 0.65) * (exp(-((prismDist * prismDist) * 14.0)) * (0.032 + (params.pulse * 0.046))))));
 }
 
 fn starDustLayer(scaleVal: f32, speed: f32, screenP: vec2<f32>, accent: vec3<f32>, t: f32) -> vec3<f32> {
@@ -263,35 +289,77 @@ fn starDustLayer(scaleVal: f32, speed: f32, screenP: vec2<f32>, accent: vec3<f32
   let dx: f32 = ((px - ix) - 0.5) - ((rnd.x - 0.5) * 0.72);
   let dy: f32 = ((py - iy) - 0.5) - ((rnd.y - 0.5) * 0.72);
   let dDia: f32 = ((abs(dx) + abs(dy)) * 0.85) + (sqrt((dx * dx) + (dy * dy)) * 0.45);
-  return mix(vec3<f32>(0.82, 0.91, 1.0), accent, step(0.62, rnd.x) * 0.75) * (((exp(-((dDia * dDia) * 210.0)) * (0.4 + (0.6 * sin((t * (1.8 + (rnd.x * 2.4))) + (rnd.y * 6.28318))))) * step(0.58, hash21(vec2<f32>(ix + 9.2, iy + 4.7)))) * 0.16);
+  return mix(vec3<f32>(0.82, 0.91, 1.0), accent, step(0.62, rnd.x) * 0.75) * (((exp(-((dDia * dDia) * 210.0)) * (0.4 + (0.6 * sin((t * (1.8 + (rnd.x * 2.4))) + (rnd.y * 6.28318))))) * step(0.58, hash21(vec2<f32>(ix + 9.2, iy + 4.7)))) * 0.15);
 }
 
-fn targetSpectrumColor(idx: i32) -> vec3<f32> {
-  if (idx == 0i) {
-    return vec3<f32>(1.0, 0.8, 0.08);
-  } else if (idx == 1i) {
-    return vec3<f32>(1.0, 0.38, 0.1);
-  } else if (idx == 2i) {
-    return vec3<f32>(0.04, 0.86, 1.0);
-  } else if (idx == 3i) {
-    return vec3<f32>(1.0, 0.14, 0.4);
-  } else if (idx == 4i) {
-    return vec3<f32>(0.18, 0.56, 1.0);
-  } else if (idx == 5i) {
-    return vec3<f32>(0.62, 0.3, 1.0);
-  } else if (idx == 6i) {
-    return vec3<f32>(0.98, 0.16, 0.88);
+fn cometParts(phase: f32, headSharp: f32, tailDecay: f32) -> Rec_bead_tail {
+  let du: f32 = fract(phase) - 0.14;
+  let dWrap: f32 = min(abs(du), 1.0 - abs(du));
+  var behind: f32;
+  if (du >= 0.0) {
+    behind = du;
   } else {
-    return vec3<f32>(0.08, 0.94, 0.52);
+    behind = du + 1.0;
   }
+  return Rec_bead_tail(exp(-((dWrap * dWrap) * headSharp)), (exp(-(behind * tailDecay)) * smoothstep(0.0, 0.045, behind)) * (1.0 - smoothstep(0.72, 0.96, behind)));
+}
+
+fn evalIncidentBeam(params: Params, relP: vec2<f32>, wide: f32) -> vec3<f32> {
+  let bx: f32 = relP.x;
+  let by: f32 = relP.y;
+  let inAlong: f32 = -((bx * 0.98545) - ((by - 0.01) * 0.16997));
+  let inPerp: f32 = abs((bx * 0.16997) + ((by - 0.01) * 0.98545));
+  let inPkt1: Rec_bead_tail = cometParts(((inAlong * 2.8) + (params.time * 0.96)) - (params.pulse * 0.28), 230.0, 5.2);
+  let inPkt2: Rec_bead_tail = cometParts((((inAlong * 4.8) + (params.time * 1.56)) - (params.pulse * 0.42)) + 0.48, 290.0, 6.2);
+  return (((vec3<f32>(1.0, 0.99, 1.0) * (exp(-((inPerp * inPerp) * 16500.0)) * 0.88)) + (vec3<f32>(0.56, 0.78, 1.0) * (exp(-((inPerp * inPerp) * 1050.0)) * 0.082))) + (vec3<f32>(1.0, 0.99, 1.0) * ((exp(-((inPerp * inPerp) * 5400.0)) * ((inPkt1.bead * 1.1) + (inPkt2.bead * 0.62))) + (exp(-((inPerp * inPerp) * 10800.0)) * ((inPkt1.tail * 0.44) + (inPkt2.tail * 0.24)))))) * (((smoothstep(-0.01, 0.13, inAlong) * (1.0 - smoothstep(0.36, mix(0.86, 1.24, wide), inAlong))) * mix(1.0, 0.38 + (0.62 * (1.0 - smoothstep(0.2, 0.56, inAlong))), wide)) * (1.0 + (params.pulse * 0.42)));
+}
+
+fn evalActivePhotons(params: Params, fi: f32, along: f32, perp: f32, perpSigned: f32, wHot: f32, wActiveCore: f32, actCore: f32, beamCol: vec3<f32>) -> vec3<f32> {
+  let pHot: f32 = perp / wHot;
+  let pkt1: Rec_bead_tail = cometParts(((along * 4.4) - (params.time * 1.72)) + (params.pulse * 0.62), 220.0, 4.8);
+  let pkt2: Rec_bead_tail = cometParts((((along * 7.6) - (params.time * 2.95)) + (params.pulse * 0.95)) + 0.41, 300.0, 5.8);
+  let pOrb: f32 = perp / (wHot * 2.45);
+  let pOrbHalo: f32 = perp / (wActiveCore * 2.4);
+  let beadCoreSum: f32 = (pkt1.bead * 1.55) + (pkt2.bead * 1.05);
+  let pSpark: f32 = abs(perpSigned - ((sin((along * 38.0) - (params.time * 6.4)) * wActiveCore) * 0.65)) / (wHot * 1.45);
+  let photonicBoost: f32 = 1.0 + (params.pulse * 0.72);
+  return (mix(beamCol, vec3<f32>(1.0, 0.99, 0.99), 0.78) * (((exp(-((pOrb * pOrb) * 1.35)) * beadCoreSum) * 1.35) * photonicBoost)) + ((beamCol * ((((exp(-((pOrbHalo * pOrbHalo) * 1.2)) * beadCoreSum) * 0.65) + (((actCore * 0.85) + (exp(-((pHot * pHot) * 2.2)) * 0.55)) * ((pkt1.tail * 0.95) + (pkt2.tail * 0.58)))) * photonicBoost)) + (mix(beamCol, vec3<f32>(1.0, 0.99, 0.98), 0.72) * (((exp(-((pSpark * pSpark) * 2.0)) * pow(max(0.0001, max(0.0, sin(((along * 54.0) - (params.time * 9.8)) + (params.pulse * 2.4)) * cos(((along * 31.0) - (params.time * 5.6)) + (fi * 1.9)))), 4.0)) * 1.45) * photonicBoost)));
+}
+
+fn evalDispersionRay(params: Params, relP: vec2<f32>, accentLin: vec3<f32>, activeIdx: f32, fanSpread: f32, waveFront: f32, fi: f32) -> vec3<f32> {
+  let frac: f32 = fi / 7.0;
+  let ang: f32 = mix(0.54 * fanSpread, -0.58 * fanSpread, frac);
+  let ca: f32 = cos(ang);
+  let sa: f32 = sin(ang);
+  let rx: f32 = relP.x - (0.072 - (abs(frac - 0.5) * 0.022));
+  let ry: f32 = relP.y - mix(0.044, -0.044, frac);
+  let along: f32 = (rx * ca) + (ry * sa);
+  let perpSigned: f32 = ((-rx) * sa) + (ry * ca);
+  let perp: f32 = abs(perpSigned);
+  let alongPos: f32 = max(0.0, along);
+  let diff: f32 = abs(fi - activeIdx);
+  let actW: f32 = exp(-((diff * diff) * 18.0));
+  let neighborW: f32 = exp(-((diff * diff) * 0.85)) * (1.0 - actW);
+  let wInactive: f32 = 0.0036 + (alongPos * 0.016);
+  let wHot: f32 = 0.0022 + (alongPos * 0.0072);
+  let wActiveCore: f32 = 0.0052 + (alongPos * 0.022);
+  let pInact: f32 = perp / wInactive;
+  let pInactSheath: f32 = perp / (wInactive * 2.8);
+  let pHot: f32 = perp / wHot;
+  let pAct: f32 = perp / wActiveCore;
+  let actCore: f32 = exp(-((pAct * pAct) * 1.5));
+  let pBloom: f32 = perp / (0.018 + (alongPos * 0.068));
+  let emerge: f32 = smoothstep(0.015, 0.11, along);
+  let tmp: vec3<f32> = targetSpectrumColor(fi);
+  let baseCol: vec3<f32> = tmp * tmp;
+  let beamCol: vec3<f32> = mix(baseCol, accentLin, actW * 0.3);
+  let subPkt: Rec_bead_tail = cometParts(((along * 3.4) - (params.time * (0.95 + (frac * 0.3)))) + (fi * 0.39), 130.0, 4.6);
+  let crest: f32 = exp(-(((along - waveFront) * (along - waveFront)) * 44.0)) * params.pulse;
+  return ((baseCol * ((exp(-((pInact * pInact) * 1.9)) * 0.96) + (exp(-(pInactSheath * pInactSheath)) * 0.24))) * (((((1.0 - actW) * emerge) * exp(-(alongPos * 0.72))) * (1.0 + (((subPkt.bead * 0.36) + (subPkt.tail * 0.18)) * (0.35 + (neighborW * 1.35))))) * (0.32 + (neighborW * 0.08)))) + ((((beamCol * (((actCore * 1.18) + (exp(-((pBloom * pBloom) * 1.15)) * 0.42)) * ((1.0 + (params.pulse * 0.55)) + (crest * 1.65)))) + (mix(beamCol, vec3<f32>(1.0, 0.99, 0.98), 0.7) * (exp(-((pHot * pHot) * 2.2)) * ((0.85 + (params.pulse * 0.55)) + (crest * 1.45))))) + evalActivePhotons(params, fi, along, perp, perpSigned, wHot, wActiveCore, actCore, beamCol)) * ((actW * emerge) * exp(-(alongPos * 0.34))));
 }
 
 fn evalOpticalBeams(params: Params, relP: vec2<f32>, wide: f32) -> vec3<f32> {
-  let bx: f32 = relP.x;
-  let by: f32 = relP.y;
-  let t: f32 = params.time;
-  let inAlong: f32 = -((bx * 0.98384) - ((by - 0.01) * 0.17903));
-  let inPerp: f32 = abs((bx * 0.17903) + ((by - 0.01) * 0.98384));
+  let accentLin: vec3<f32> = activeLinearAccent(params);
   let tmp: f32 = max(0.0, params.targetIdx);
   let activeIdx: f32 = tmp - (8.0 * floor(tmp / 8.0));
   var fanSpread: f32;
@@ -300,14 +368,15 @@ fn evalOpticalBeams(params: Params, relP: vec2<f32>, wide: f32) -> vec3<f32> {
       fanSpread = 1.0;
     }
     case 1u: {
-      fanSpread = 1.24 + (0.07 * sin(t * 1.6));
+      fanSpread = 1.18 + (0.06 * sin(params.time * 1.6));
     }
     default: {
       fanSpread = 0.88;
     }
   }
-  let waveFront: f32 = (1.0 - params.pulse) * 1.05;
-  let exitSparkD: f32 = length(vec2<f32>(bx - 0.14, by + 0.005));
+  let waveFront: f32 = 0.08 + ((1.0 - params.pulse) * 0.72);
+  let activeFrac: f32 = activeIdx / 7.0;
+  let exitSparkD: f32 = length(vec2<f32>(relP.x - (0.115 - (abs(activeFrac - 0.5) * 0.018)), relP.y - mix(0.044, -0.044, activeFrac)));
   var i: i32 = 0i;
   var acc: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);
   var _res9: vec3<f32>;
@@ -316,31 +385,14 @@ fn evalOpticalBeams(params: Params, relP: vec2<f32>, wide: f32) -> vec3<f32> {
       _res9 = acc;
       break;
     } else {
-      let fi: f32 = f32(i);
-      let frac: f32 = fi / 7.0;
-      let ang: f32 = mix(0.42 * fanSpread, -0.54 * fanSpread, frac);
-      let ca: f32 = cos(ang);
-      let sa: f32 = sin(ang);
-      let rx: f32 = bx - 0.06;
-      let ry: f32 = by + 0.005;
-      let along: f32 = (rx * ca) + (ry * sa);
-      let perp: f32 = abs(((-rx) * sa) + (ry * ca));
-      let width: f32 = 0.0052 + (max(0.0, along) * 0.028);
-      let core: f32 = exp(-(((perp / width) * (perp / width)) * 1.85));
-      let diff: f32 = abs(fi - activeIdx);
-      let wrapDiff: f32 = min(diff, 8.0 - diff);
-      let actW: f32 = exp(-((wrapDiff * wrapDiff) * 5.5));
-      let crest: f32 = exp(-(((along - waveFront) * (along - waveFront)) * 38.0)) * params.pulse;
-      let alongMask: f32 = smoothstep(0.03, 0.2, along) * exp(-(max(0.0, along) * 1.05));
-      let beamCol: vec3<f32> = mix(targetSpectrumColor(i), params.accent, actW * 0.72);
       let _next10: i32 = i + 1i;
-      let _next11: vec3<f32> = acc + ((beamCol * (((((core * 0.92) + (exp(-((perp / (width * 3.0)) * (perp / (width * 3.0)))) * 0.22)) * alongMask) * (0.88 + (0.12 * sin(((along * 16.0) - (t * (3.6 + (frac * 1.4)))) + (fi * 0.9))))) * ((0.24 + (actW * (0.62 + (params.pulse * 0.82)))) + (crest * (0.3 + (actW * 1.15)))))) + (mix(beamCol, vec3<f32>(1.0, 0.99, 0.97), 0.42) * ((core * alongMask) * (0.04 + (actW * (0.28 + (crest * 0.58)))))));
+      let _next11: vec3<f32> = acc + evalDispersionRay(params, relP, accentLin, activeIdx, fanSpread, waveFront, f32(i));
       i = _next10;
       acc = _next11;
       continue;
     }
   }
-  return ((((vec3<f32>(1.0, 0.99, 1.0) * (exp(-((inPerp * inPerp) * 7800.0)) * 1.15)) + (vec3<f32>(0.62, 0.82, 1.0) * (exp(-((inPerp * inPerp) * 340.0)) * 0.13))) * (((smoothstep(-0.02, 0.16, inAlong) * (1.0 - smoothstep(0.36, mix(0.88, 1.28, wide), inAlong))) * (0.86 + (0.14 * sin((inAlong * 20.0) + (t * 5.2))))) * (1.0 + (params.pulse * 0.55)))) + _res9) + (mix(vec3<f32>(1.0, 0.98, 0.96), params.accent, 0.62) * (exp(-((exitSparkD * exitSparkD) * 52.0)) * (0.08 + (params.pulse * 0.26))));
+  return (evalIncidentBeam(params, relP, wide) + _res9) + (mix(accentLin, vec3<f32>(1.0, 0.99, 0.97), 0.45) * (exp(-((exitSparkD * exitSparkD) * 68.0)) * ((0.16 + (0.07 * sin(params.time * 4.2))) + (params.pulse * 0.42))));
 }
 
 fn rotY(a: f32, _arg0: vec3<f32>) -> vec3<f32> {
@@ -361,7 +413,7 @@ fn toneMap(x: vec3<f32>) -> vec3<f32> {
   return pow(clamp(vec3<f32>(num.x / max(0.0001, den.x), num.y / max(0.0001, den.y), num.z / max(0.0001, den.z)), vec3<f32>(0.0001, 0.0001, 0.0001), vec3<f32>(1.0, 1.0, 1.0)), vec3<f32>(0.454545, 0.454545, 0.454545));
 }
 
-fn evalSdf__3816550357(v__eta_norm_1: OrbitalRing, v__eta_norm_0: vec3<f32>) -> f32 {
+fn evalSdf__190466974(v__eta_norm_1: OrbitalRing, v__eta_norm_0: vec3<f32>) -> f32 {
   let q: vec3<f32> = v__eta_norm_0 - v__eta_norm_1._0;
   return length(vec2<f32>(length(vec2<f32>(q.x, q.z)) - v__eta_norm_1._1, q.y)) - v__eta_norm_1._2;
 }
@@ -373,7 +425,7 @@ fn rotZ(a: f32, _arg0: vec3<f32>) -> vec3<f32> {
 }
 
 fn toCrystalFrame(params: Params, p: vec3<f32>) -> vec3<f32> {
-  return rotY(((params.time * 0.36) + (clamp(params.mouse.x, -1.0, 1.0) * 0.36)) + (params.pulse * 0.16), rotZ(-0.13 + (cos(params.time * 0.45) * 0.04), rotX((0.18 + (sin(params.time * 0.55) * 0.06)) - (clamp(params.mouse.y, -1.0, 1.0) * 0.16), p - vec3<f32>(0.0, sin(params.time * 1.15) * 0.06, 0.0))));
+  return rotY(((params.time * 0.36) + (clamp(params.mouse.x, -1.0, 1.0) * 0.36)) + (params.pulse * 0.16), rotZ(-0.13 + (cos(params.time * 0.45) * 0.04), rotX((0.18 + (sin(params.time * 0.55) * 0.06)) - (clamp(params.mouse.y, -1.0, 1.0) * 0.16), p - vec3<f32>(0.0, sin(params.time * 1.15) * 0.055, 0.0))));
 }
 
 fn smin(a: f32, b: f32, k: f32) -> f32 {
@@ -387,19 +439,19 @@ fn sdOctaBound(p: vec3<f32>, s: f32) -> f32 {
   return (((q.x + q.y) + q.z) - s) * 0.57735027;
 }
 
-fn evalSdf__3648179869(v__eta_norm_1: OctaCrystal, v__eta_norm_0: vec3<f32>) -> f32 {
+fn evalSdf__491808214(v__eta_norm_1: OctaCrystal, v__eta_norm_0: vec3<f32>) -> f32 {
   let q: vec3<f32> = v__eta_norm_0 - v__eta_norm_1._0;
   let qRot: vec3<f32> = rotY(0.78539816, q);
   return (-smin(-(-smin(-(sdOctaBound(vec3<f32>(q.x * 1.16, q.y * 0.78, q.z * 1.16), v__eta_norm_1._1) / 1.16), -(sdOctaBound(vec3<f32>(qRot.x * 1.24, qRot.y * 0.86, qRot.z * 1.24), v__eta_norm_1._1 * 1.09) / 1.24), v__eta_norm_1._2 * 1.15)), -(abs(q.y) - (v__eta_norm_1._1 * 1.1)), v__eta_norm_1._2 * 1.0)) - (v__eta_norm_1._2 * 0.25);
 }
 
-fn intersectSdf__28881991(a: OctaCrystal, b: OctaCrystal, p: vec3<f32>) -> f32 {
-  return max(evalSdf__3648179869(a, p), evalSdf__3648179869(b, p));
+fn intersectSdf__3601771591(a: OctaCrystal, b: OctaCrystal, p: vec3<f32>) -> f32 {
+  return max(evalSdf__491808214(a, p), evalSdf__491808214(b, p));
 }
 
 fn evalCrystalOnly(params: Params, p: vec3<f32>) -> f32 {
   let q: vec3<f32> = toCrystalFrame(params, p);
-  let dBase: f32 = evalSdf__3648179869(OctaCrystal(vec3<f32>(0.0, 0.0, 0.0), 0.95 + (params.pulse * 0.028), 0.011), q);
+  let dBase: f32 = evalSdf__491808214(OctaCrystal(vec3<f32>(0.0, 0.0, 0.0), 0.92 + (params.pulse * 0.026), 0.011), q);
   switch (params.mode) {
     case 0u: {
       return dBase;
@@ -409,70 +461,36 @@ fn evalCrystalOnly(params: Params, p: vec3<f32>) -> f32 {
     }
     default: {
       let qy: f32 = abs(q.y);
-      return min(-smin(-dBase, -(-min(max(qy - 0.055, -(length(vec2<f32>(q.x, q.z)) - 0.48)), max(abs(qy - 0.34) - 0.042, -(length(vec2<f32>(q.x, q.z)) - 0.36)))), 0.014), intersectSdf__28881991(OctaCrystal(vec3<f32>(0.0, 0.0, 0.0), 0.42 + (0.03 * sin(params.time * 2.6)), 0.01), OctaCrystal(vec3<f32>(0.0, 0.0, 0.0), 0.45, 0.01), rotY(params.time * 0.9, q)));
+      return min(-smin(-dBase, -(-min(max(qy - 0.055, -(length(vec2<f32>(q.x, q.z)) - 0.46)), max(abs(qy - 0.33) - 0.04, -(length(vec2<f32>(q.x, q.z)) - 0.35)))), 0.014), intersectSdf__3601771591(OctaCrystal(vec3<f32>(0.0, 0.0, 0.0), 0.4 + (0.03 * sin(params.time * 2.6)), 0.01), OctaCrystal(vec3<f32>(0.0, 0.0, 0.0), 0.43, 0.01), rotY(params.time * 0.9, q)));
     }
   }
 }
 
-fn sdBox3(p: vec3<f32>, b: vec3<f32>, r: f32) -> f32 {
-  let q: vec3<f32> = abs(p) - b;
-  return (length(max(q, vec3<f32>(0.0, 0.0, 0.0))) + min(max(q.x, max(q.y, q.z)), 0.0)) - r;
-}
-
-fn evalSdf__2111570100(v__eta_norm_1: ChevronPrism, v__eta_norm_0: vec3<f32>) -> f32 {
-  let q: vec3<f32> = v__eta_norm_0 - v__eta_norm_1._0;
-  let armLen: f32 = v__eta_norm_1._1.x;
-  let dx: f32 = (q.x * v__eta_norm_1._2) - (-((0.5 * armLen) * 0.7313537));
-  let dy: f32 = abs(q.y) - ((0.5 * armLen) * 0.6819984);
-  return sdBox3(vec3<f32>((dx * -0.7313537) + (dy * 0.6819984), (dx * 0.6819984) + (dy * 0.7313537), q.z), vec3<f32>(0.5 * armLen, v__eta_norm_1._1.y, v__eta_norm_1._1.z), 0.01);
-}
-
-fn smoothUnionSdf__4240606669(k: f32, a: OrbitalRing, b: OrbitalRing, p: vec3<f32>) -> f32 {
-  return smin(evalSdf__3816550357(a, p), evalSdf__3816550357(b, p), k);
+fn smoothUnionSdf__3823620301(k: f32, a: OrbitalRing, b: OrbitalRing, p: vec3<f32>) -> f32 {
+  return smin(evalSdf__190466974(a, p), evalSdf__190466974(b, p), k);
 }
 
 fn mapScene(params: Params, p: vec3<f32>) -> Rec_d_matId {
-  let pRel: vec3<f32> = p - vec3<f32>(0.0, sin(params.time * 1.15) * 0.06, 0.0);
-  var chevSpread: f32;
-  switch (params.mode) {
-    case 0u: {
-      chevSpread = (1.28 + (sin(params.time * 1.4) * 0.032)) + (params.pulse * 0.065);
-    }
-    case 1u: {
-      chevSpread = (1.35 + (sin(params.time * 1.9) * 0.05)) + (params.pulse * 0.08);
-    }
-    default: {
-      chevSpread = 1.3 + (params.pulse * 0.055);
-    }
-  }
-  let pChev: vec3<f32> = rotY(sin(params.time * 0.42) * 0.16, rotX(cos(params.time * 0.35) * 0.06, pRel));
-  let chevDims: vec3<f32> = vec3<f32>(0.62, 0.038, 0.048);
-  let dRing1: f32 = evalSdf__3816550357(OrbitalRing(vec3<f32>(0.0, 0.0, 0.0), 1.5, 0.022), rotY(params.time * 0.28, rotZ(0.34 + (sin(params.time * 0.4) * 0.06), rotX(1.18, pRel))));
+  let pRel: vec3<f32> = p - vec3<f32>(0.0, sin(params.time * 1.15) * 0.055, 0.0);
+  let dRing1: f32 = evalSdf__190466974(OrbitalRing(vec3<f32>(0.0, 0.0, 0.0), 1.38, 0.019), rotY(params.time * 0.32, rotZ(0.38 + (sin(params.time * 0.42) * 0.05), rotX(0.56, pRel))));
   let tmp: Rec_d_matId = Rec_d_matId(evalCrystalOnly(params, p), 1i);
-  let tmp_1: Rec_d_matId = Rec_d_matId(min(evalSdf__2111570100(ChevronPrism(vec3<f32>(-chevSpread, 0.0, 0.08), chevDims, -1.0), pChev), evalSdf__2111570100(ChevronPrism(vec3<f32>(chevSpread, 0.0, -0.08), chevDims, 1.0), pChev)), 2i);
-  var tmp_2: Rec_d_matId;
   var _val14: f32;
   switch (params.mode) {
     case 1u: {
-      _val14 = min(dRing1, evalSdf__3816550357(OrbitalRing(vec3<f32>(0.0, 0.0, 0.0), 1.64, 0.017), rotY(-(params.time * 0.36), rotZ(-0.42, rotX(1.02, pRel)))));
+      _val14 = min(dRing1, evalSdf__190466974(OrbitalRing(vec3<f32>(0.0, 0.0, 0.0), 1.52, 0.015), rotY(-(params.time * 0.38), rotZ(-0.44, rotX(0.72, pRel)))));
     }
     case 2u: {
-      _val14 = min(dRing1, smoothUnionSdf__4240606669(0.032, OrbitalRing(vec3<f32>(0.0, 0.0, 0.0), 1.38, 0.015), OrbitalRing(vec3<f32>(0.0, 0.0, 0.0), 1.56, 0.019), rotY(-(params.time * 0.24), rotZ(-0.34, rotX(1.18, pRel)))));
+      _val14 = min(dRing1, smoothUnionSdf__3823620301(0.03, OrbitalRing(vec3<f32>(0.0, 0.0, 0.0), 1.28, 0.014), OrbitalRing(vec3<f32>(0.0, 0.0, 0.0), 1.46, 0.017), rotY(-(params.time * 0.26), rotZ(-0.36, rotX(0.62, pRel)))));
     }
     default: {
       _val14 = dRing1;
     }
   }
-  let tmp_3: Rec_d_matId = Rec_d_matId(_val14, 3i);
-  if (tmp_1.d < tmp_3.d) {
-    tmp_2 = tmp_1;
-  } else {
-    tmp_2 = tmp_3;
-  }
-  if (tmp.d < tmp_2.d) {
+  let tmp_1: Rec_d_matId = Rec_d_matId(_val14, 2i);
+  if (tmp.d < tmp_1.d) {
     return tmp;
   } else {
-    return tmp_2;
+    return tmp_1;
   }
 }
 
@@ -489,13 +507,13 @@ fn raymarchBounded(params: Params, ro: vec3<f32>, rd: vec3<f32>, tStart: f32, tE
       let p: vec3<f32> = ro + (rd * t);
       let s: Rec_d_matId = mapScene(params, p);
       let dPos: f32 = max(0.03, s.d);
-      let glow_p: f32 = glow + (0.00075 / (0.065 + ((dPos * dPos) * 6.5)));
+      let glow_p: f32 = glow + (0.00065 / (0.07 + ((dPos * dPos) * 7.2)));
       if (s.d < (0.0011 * max(1.0, t * 0.35))) {
         _res13 = Rec_hit_glow(Maybe_S_Rec_dist_pos_matId(1u, Rec_dist_pos_matId(t, p, s.matId)), glow_p);
         break;
       } else {
         let _next15: i32 = i + 1i;
-        let _next16: f32 = t + (s.d * 0.86);
+        let _next16: f32 = t + (s.d * 0.88);
         let _next17: f32 = glow_p;
         i = _next15;
         t = _next16;
@@ -567,79 +585,81 @@ fn sampleStudioEnv(params: Params, dir: vec3<f32>) -> vec3<f32> {
   let dy: f32 = dir.y;
   let mx: f32 = clamp(params.mouse.x, -1.0, 1.0);
   let my: f32 = clamp(params.mouse.y, -1.0, 1.0);
-  let strip1Dir: vec3<f32> = purwgsl_normalize3(vec3<f32>(-0.42 + (mx * 0.38), 0.78 + (my * 0.24), 0.46));
-  return (mix(vec3<f32>(0.0018, 0.0035, 0.011), vec3<f32>(0.01, 0.022, 0.062), pow(max(0.0001, clamp((dy * 0.5) + 0.5, 0.0, 1.0)), 1.2)) + (vec3<f32>(0.94, 0.97, 1.0) * ((((pow(max(0.0001, max(dot(dir, strip1Dir), 0.0)), 56.0) * 1.45) + (pow(max(0.0001, max(dot(dir, strip1Dir), 0.0)), 240.0) * 3.8)) + (pow(max(0.0001, max(dot(dir, purwgsl_normalize3(vec3<f32>(-0.94, 0.16, 0.3))), 0.0)), 36.0) * (1.25 + (params.pulse * 0.85)))) + (pow(max(0.0001, max(dot(dir, purwgsl_normalize3(vec3<f32>(mx * 0.68, 0.52 - (my * 0.38), 0.72))), 0.0)), 160.0) * 2.4)))) + ((vec3<f32>(0.38, 0.66, 1.0) * (pow(max(0.0001, max(dot(dir, purwgsl_normalize3(vec3<f32>(0.68 - (mx * 0.22), 0.44, -0.58))), 0.0)), 36.0) * 0.85)) + (mix(spectralFire(((dy * 1.15) + (dir.x * 0.3)) + (params.time * 0.08)), params.accent, 0.55 + (0.25 * params.pulse)) * (pow(max(0.0001, max(dot(dir, purwgsl_normalize3(vec3<f32>(0.9, -0.08, 0.42))), 0.0)), 9.0) * (1.15 + (params.pulse * 1.15)))));
+  let strip1Dir: vec3<f32> = purwgsl_normalize3(vec3<f32>(-0.4 + (mx * 0.36), 0.8 + (my * 0.22), 0.44));
+  let tmp: vec3<f32> = spectralFire(((dy * 1.15) + (dir.x * 0.3)) + (params.time * 0.08));
+  return (mix(vec3<f32>(0.0012, 0.0028, 0.011), vec3<f32>(0.008, 0.022, 0.072), pow(max(0.0001, clamp((dy * 0.5) + 0.5, 0.0, 1.0)), 1.35)) + (vec3<f32>(0.93, 0.97, 1.0) * ((((pow(max(0.0001, max(dot(dir, strip1Dir), 0.0)), 72.0) * 1.15) + (pow(max(0.0001, max(dot(dir, strip1Dir), 0.0)), 320.0) * 3.4)) + (pow(max(0.0001, max(dot(dir, purwgsl_normalize3(vec3<f32>(-0.95, 0.14, 0.28))), 0.0)), 48.0) * (0.95 + (params.pulse * 0.75)))) + (pow(max(0.0001, max(dot(dir, purwgsl_normalize3(vec3<f32>(mx * 0.66, 0.52 - (my * 0.36), 0.72))), 0.0)), 210.0) * 2.2)))) + ((vec3<f32>(0.24, 0.56, 1.0) * (pow(max(0.0001, max(dot(dir, purwgsl_normalize3(vec3<f32>(0.68 - (mx * 0.22), 0.46, -0.56))), 0.0)), 44.0) * 0.78)) + (mix(tmp * tmp, activeLinearAccent(params), 0.62 + (0.22 * params.pulse)) * (pow(max(0.0001, max(dot(dir, purwgsl_normalize3(vec3<f32>(0.9, -0.06, 0.42))), 0.0)), 12.0) * (0.95 + (params.pulse * 1.05)))));
 }
 
 fn shadeCrystal(params: Params, rd: vec3<f32>, hit: Rec_dist_pos_matId) -> vec3<f32> {
+  let accentLin: vec3<f32> = activeLinearAccent(params);
+  let tmp: f32 = max(0.0, params.targetIdx);
+  let activeFrac: f32 = (tmp - (8.0 * floor(tmp / 8.0))) / 7.0;
+  let selAng: f32 = mix(0.54, -0.58, activeFrac);
   let n: vec3<f32> = calcNormal(params, hit.pos, 0.0012);
   let viewDir: vec3<f32> = -rd;
-  let fresnel: f32 = 0.14 + (0.86 * pow(max(0.0001, 1.0 - clamp(dot(n, viewDir), 0.0, 1.0)), 3.8));
+  let fresnel: f32 = 0.14 + (0.86 * pow(max(0.0001, 1.0 - clamp(dot(n, viewDir), 0.0, 1.0)), 3.9));
   let refrG1: vec3<f32> = refract3(rd, n, 0.641025641025641);
   let exit: Rec_pos_thickness = traceInternalExit(params, hit.pos - (n * 0.035), refrG1);
   let backN: vec3<f32> = -calcCrystalNormal(params, exit.pos);
-  let localPos: vec3<f32> = hit.pos - vec3<f32>(0.0, sin(params.time * 1.15) * 0.06, 0.0);
-  let corridorD: f32 = abs(localPos.y + (localPos.x * 0.14));
+  let localPos: vec3<f32> = hit.pos - vec3<f32>(0.0, sin(params.time * 1.15) * 0.055, 0.0);
+  let lx: f32 = localPos.x;
+  let ly: f32 = localPos.y;
+  let corridorSplit: f32 = smoothstep(-0.2, 0.34, lx);
+  let corridorD: f32 = mix(ly + (lx * 0.16), (ly - ((lx * sin(selAng)) * 0.72)) - (mix(0.08, -0.08, activeFrac) * corridorSplit), corridorSplit);
+  let surgeEnv: Rec_bead_tail = cometParts(((lx * 0.85) - (params.time * 1.45)) + (params.pulse * 0.45), 75.0, 3.6);
   let coreDist: f32 = length(localPos);
-  let halfKey: vec3<f32> = purwgsl_normalize3(purwgsl_normalize3(vec3<f32>(-0.38 + (clamp(params.mouse.x, -1.0, 1.0) * 0.48), 0.76 + (clamp(params.mouse.y, -1.0, 1.0) * 0.28), 0.62)) + viewDir);
-  return (mix((((vec3<f32>(sampleStudioEnv(params, refract3(refract3(rd, n, 0.7042253521126761), backN, 1.42)).x, sampleStudioEnv(params, refract3(refrG1, backN, 1.56)).y, sampleStudioEnv(params, refract3(refract3(rd, n, 0.5813953488372093), backN, 1.72)).z) * vec3<f32>(exp(-(exit.thickness * 1.25)), exp(-(exit.thickness * 0.82)), exp(-(exit.thickness * 0.36)))) * 1.15) + (mix(spectralFire(((dot(backN, viewDir) * 1.55) + (exit.thickness * 0.65)) + (params.time * 0.1)), params.accent, 0.5 + (0.25 * params.pulse)) * ((0.14 + (pow(max(0.0001, abs(sin(((exit.pos.y * 6.5) + (exit.pos.x * 4.8)) - (params.time * 1.8)))), 4.0) * 0.48)) + (params.pulse * 0.38)))) + ((mix(vec3<f32>(0.42, 0.72, 1.0), params.accent, 0.78) * (exp(-((coreDist * coreDist) * 4.2)) * (0.14 + (params.pulse * 0.38)))) + (mix(vec3<f32>(0.92, 0.97, 1.0), mix(spectralFire((localPos.y * 3.0) + 0.15), params.accent, 0.7), smoothstep(-0.22, 0.4, localPos.x)) * (exp(-((corridorD * corridorD) * 36.0)) * (0.2 + (params.pulse * 0.48))))), sampleStudioEnv(params, reflect(rd, n)) * 1.1, fresnel) + (vec3<f32>(1.0, 0.99, 0.98) * ((pow(max(0.0001, max(dot(n, halfKey), 0.0)), 240.0) * 3.2) + (pow(max(0.0001, max(dot(n, halfKey), 0.0)), 32.0) * 0.24)))) + ((params.accent * (pow(max(0.0001, max(dot(n, purwgsl_normalize3(vec3<f32>(0.88, -0.12, 0.44))), 0.0)), 5.0) * (0.55 + (params.pulse * 0.75)))) + (mix(vec3<f32>(0.88, 0.95, 1.0), params.accent, 0.52) * (clamp(length(n - calcNormal(params, hit.pos, 0.017)) * 3.1, 0.0, 1.0) * ((0.42 + (fresnel * 0.85)) + (params.pulse * 0.65)))));
-}
-
-fn shadeChevron(params: Params, rd: vec3<f32>, hit: Rec_dist_pos_matId) -> vec3<f32> {
-  let n: vec3<f32> = calcNormal(params, hit.pos, 0.0014);
-  let viewDir: vec3<f32> = -rd;
-  let fresnel: f32 = 0.14 + (0.86 * pow(max(0.0001, 1.0 - clamp(dot(n, viewDir), 0.0, 1.0)), 3.4));
-  return (mix(mix(vec3<f32>(0.016, 0.026, 0.058), sampleStudioEnv(params, refract3(rd, n, 0.6666666666666666)) * 0.38, 0.6), sampleStudioEnv(params, reflect(rd, n)), fresnel) + (vec3<f32>(0.96, 0.98, 1.0) * (pow(max(0.0001, max(dot(n, purwgsl_normalize3(purwgsl_normalize3(vec3<f32>(-0.3 + (clamp(params.mouse.x, -1.0, 1.0) * 0.45), 0.8 + (clamp(params.mouse.y, -1.0, 1.0) * 0.25), 0.6)) + viewDir)), 0.0)), 128.0) * 1.9))) + (mix(vec3<f32>(0.78, 0.9, 1.0), params.accent, 0.68) * ((clamp(length(n - calcNormal(params, hit.pos, 0.015)) * 2.6, 0.0, 1.0) * (0.46 + (params.pulse * 0.85))) + (fresnel * 0.26)));
+  let halfKey: vec3<f32> = purwgsl_normalize3(purwgsl_normalize3(vec3<f32>(-0.38 + (clamp(params.mouse.x, -1.0, 1.0) * 0.46), 0.78 + (clamp(params.mouse.y, -1.0, 1.0) * 0.26), 0.6)) + viewDir);
+  let tmp_1: vec3<f32> = spectralFire(((dot(backN, viewDir) * 1.65) + (exit.thickness * 0.72)) + (params.time * 0.1));
+  return (mix((((vec3<f32>(sampleStudioEnv(params, refract3(refract3(rd, n, 0.7042253521126761), backN, 1.42)).x, sampleStudioEnv(params, refract3(refrG1, backN, 1.56)).y, sampleStudioEnv(params, refract3(refract3(rd, n, 0.5813953488372093), backN, 1.72)).z) * vec3<f32>(exp(-(exit.thickness * 2.15)), exp(-(exit.thickness * 1.42)), exp(-(exit.thickness * 0.56)))) * 1.25) + (mix(tmp_1 * tmp_1, accentLin, 0.58 + (0.22 * params.pulse)) * ((0.04 + (pow(max(0.0001, abs(sin(((exit.pos.y * 7.0) + (exit.pos.x * 5.2)) - (params.time * 1.9)))), 5.0) * 0.42)) + (params.pulse * 0.24)))) + ((mix(vec3<f32>(0.16, 0.44, 1.0), accentLin, 0.78) * (exp(-((coreDist * coreDist) * 6.5)) * ((0.12 + (surgeEnv.bead * 0.28)) + (params.pulse * 0.36)))) + (mix(vec3<f32>(0.94, 0.97, 1.0), mix(accentLin, vec3<f32>(1.0, 0.98, 0.96), 0.22), corridorSplit) * (exp(-((corridorD * corridorD) * 44.0)) * (((0.28 + (surgeEnv.bead * (0.95 + (params.pulse * 0.85)))) + (surgeEnv.tail * 0.42)) + (params.pulse * 0.5))))), sampleStudioEnv(params, reflect(rd, n)) * 1.05, fresnel) + (vec3<f32>(0.98, 0.99, 1.0) * ((pow(max(0.0001, max(dot(n, halfKey), 0.0)), 280.0) * 3.4) + (pow(max(0.0001, max(dot(n, halfKey), 0.0)), 42.0) * 0.2)))) + ((accentLin * (pow(max(0.0001, max(dot(n, purwgsl_normalize3(vec3<f32>(0.88, sin(selAng) * 0.35, 0.42))), 0.0)), 5.5) * ((0.58 + (surgeEnv.bead * 0.45)) + (params.pulse * 0.85)))) + (mix(vec3<f32>(0.78, 0.92, 1.0), accentLin, 0.48) * (pow(max(0.0001, clamp(length(n - calcNormal(params, hit.pos, 0.017)) * 3.1, 0.0, 1.0)), 1.25) * ((0.38 + (fresnel * 0.92)) + (params.pulse * 0.65)))));
 }
 
 fn shadeOrbitalRing(params: Params, rd: vec3<f32>, hit: Rec_dist_pos_matId) -> vec3<f32> {
   let n: vec3<f32> = calcNormal(params, hit.pos, 0.0016);
   let ang: f32 = atan2(hit.pos.z, hit.pos.x);
-  return mix(vec3<f32>(0.014, 0.022, 0.044), sampleStudioEnv(params, reflect(rd, n)), 0.48 + (0.42 * (0.16 + (0.84 * pow(max(0.0001, 1.0 - clamp(dot(n, -rd), 0.0, 1.0)), 3.2))))) + (mix(params.accent, vec3<f32>(1.0, 0.98, 0.95), 0.24) * ((pow(max(0.0001, max(0.0, cos(ang - (params.time * 1.45)))), 14.0) * (0.95 + (params.pulse * 1.7))) + (pow(max(0.0001, max(0.0, cos((ang + (params.time * 0.95)) + 2.4))), 18.0) * 0.45)));
+  return mix(vec3<f32>(0.012, 0.022, 0.052), sampleStudioEnv(params, reflect(rd, n)), 0.46 + (0.44 * (0.18 + (0.82 * pow(max(0.0001, 1.0 - clamp(dot(n, -rd), 0.0, 1.0)), 3.2))))) + (mix(activeLinearAccent(params), vec3<f32>(1.0, 0.99, 0.97), 0.3) * ((pow(max(0.0001, max(0.0, cos(ang - (params.time * 1.55)))), 16.0) * (1.15 + (params.pulse * 1.8))) + (pow(max(0.0001, max(0.0, cos((ang + (params.time * 1.05)) + 2.4))), 22.0) * 0.52)));
 }
 
 fn shadePixel(params: Params, uv: vec2<f32>) -> vec4<f32> {
   let u: f32 = uv.x;
   let v: f32 = uv.y;
   let aspect: f32 = max(0.4, params.aspect);
+  let accentLin: vec3<f32> = activeLinearAccent(params);
   let sx: f32 = (u - 0.5) * aspect;
   let sy: f32 = 0.5 - v;
   let screenP: vec2<f32> = vec2<f32>(sx, sy);
   let wide: f32 = smoothstep(0.88, 1.38, aspect);
-  let cx: f32 = min(0.42, aspect * 0.23) * wide;
+  let cx: f32 = min(0.36, aspect * 0.205) * wide;
   let cy: f32 = mix(0.15, 0.01, wide);
   let relP: vec2<f32> = vec2<f32>(sx - cx, sy - cy);
-  let backdrop: vec3<f32> = mineralCavern(params, screenP, vec2<f32>(cx, cy)) + ((starDustLayer(12.0, 0.035, screenP, params.accent, params.time) + (starDustLayer(21.0, 0.022, vec2<f32>(sx + 1.3, sy - 0.7), params.accent, params.time) * 0.65)) * (0.2 + (0.8 * exp(-(dot(relP, relP) * 2.5)))));
+  let backdrop: vec3<f32> = mineralCavern(params, screenP, vec2<f32>(cx, cy)) + ((starDustLayer(12.0, 0.035, screenP, accentLin, params.time) + (starDustLayer(21.0, 0.022, vec2<f32>(sx + 1.3, sy - 0.7), accentLin, params.time) * 0.65)) * (0.2 + (0.8 * exp(-(dot(relP, relP) * 2.5)))));
   let beams: vec3<f32> = evalOpticalBeams(params, relP, wide);
   let zoom: f32 = mix(1.3, 1.0, wide);
-  let ro: vec3<f32> = rotY((clamp(params.mouse.x, -1.0, 1.0) * 0.26) + (sin(params.time * 0.24) * 0.055), rotX(((clamp(params.mouse.y, -1.0, 1.0) * 0.16) + 0.13) + (cos(params.time * 0.19) * 0.028), vec3<f32>(0.0, 0.0, 4.65)));
+  let ro: vec3<f32> = rotY((clamp(params.mouse.x, -1.0, 1.0) * 0.26) + (sin(params.time * 0.24) * 0.055), rotX(((clamp(params.mouse.y, -1.0, 1.0) * 0.16) + 0.13) + (cos(params.time * 0.19) * 0.028), vec3<f32>(0.0, 0.0, 4.9)));
   let fwd: vec3<f32> = purwgsl_normalize3(-ro);
   let right: vec3<f32> = purwgsl_normalize3(cross(fwd, vec3<f32>(0.0, 1.0, 0.0)));
   let rd: vec3<f32> = purwgsl_normalize3(((right * ((relP.x * 2.0) * zoom)) + (cross(right, fwd) * ((relP.y * 2.0) * zoom))) + (fwd * 2.18));
   let bDot: f32 = dot(ro, rd);
-  let disc: f32 = (bDot * bDot) - (dot(ro, ro) - 4.6225);
+  let disc: f32 = (bDot * bDot) - (dot(ro, ro) - 4.0);
   var _val12: vec3<f32>;
   if (disc < 0.0) {
     _val12 = backdrop + beams;
   } else {
     let sqrtDisc: f32 = sqrt(max(0.0, disc));
-    let march: Rec_hit_glow = raymarchBounded(params, ro, rd, max(0.1, (-bDot) - sqrtDisc), min(9.0, (-bDot) + sqrtDisc), 58i);
-    let auraCol: vec3<f32> = mix(vec3<f32>(0.35, 0.66, 1.0), params.accent, 0.56) * (march.glow * (0.14 + (params.pulse * 0.16)));
+    let march: Rec_hit_glow = raymarchBounded(params, ro, rd, max(0.1, (-bDot) - sqrtDisc), min(9.0, (-bDot) + sqrtDisc), 56i);
+    let auraCol: vec3<f32> = mix(vec3<f32>(0.22, 0.56, 1.0), accentLin, 0.62) * (march.glow * (0.14 + (params.pulse * 0.18)));
     if (march.hit.tag == 0u) {
       _val12 = (backdrop + beams) + auraCol;
     } else {
       var _val18: vec3<f32>;
       if (march.hit.c1_0.matId == 1i) {
         _val18 = shadeCrystal(params, rd, march.hit.c1_0);
-      } else if (march.hit.c1_0.matId == 2i) {
-        _val18 = shadeChevron(params, rd, march.hit.c1_0);
       } else {
         _val18 = shadeOrbitalRing(params, rd, march.hit.c1_0);
       }
-      _val12 = (_val18 + (beams * 0.13)) + (auraCol * 0.16);
+      _val12 = (_val18 + (beams * 0.14)) + (auraCol * 0.16);
     }
   }
-  let finalCol: vec3<f32> = mix(toneMap(_val12 * clamp(((1.0 - ((wide * 0.66) * (1.0 - smoothstep(0.1, 0.54, u)))) * (1.0 - (((1.0 - wide) * 0.56) * smoothstep(0.4, 0.78, v)))) * (1.0 - ((((u - 0.5) * (u - 0.5)) * 0.32) + (((v - 0.5) * (v - 0.5)) * 0.4))), 0.22, 1.02)), vec3<f32>(0.0314, 0.0431, 0.0784), smoothstep(0.87, 1.0, v));
+  let finalCol: vec3<f32> = mix(toneMap(_val12 * clamp(((1.0 - ((wide * 0.66) * (1.0 - smoothstep(0.1, 0.54, u)))) * (1.0 - (((1.0 - wide) * 0.56) * smoothstep(0.4, 0.78, v)))) * (1.0 - ((((u - 0.5) * (u - 0.5)) * 0.3) + (((v - 0.5) * (v - 0.5)) * 0.38))), 0.22, 1.04)), vec3<f32>(0.0314, 0.0431, 0.0784), smoothstep(0.87, 1.0, v));
   return vec4<f32>(finalCol.x, finalCol.y, finalCol.z, 1.0);
 }
 

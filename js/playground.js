@@ -325,6 +325,45 @@ main = do
     return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
+  function highlightPureScript(code, diagByLine) {
+    if (!code) return '\n';
+    const tokenRe =
+      /(--[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(@[A-Z][A-Za-z0-9_']*)|\b(module|where|import|as|hiding|data|type|newtype|class|instance|derive|forall|case|of|let|in|if|then|else|do|ado|foreign|infix|infixl|infixr)\b|\b([A-Z][A-Za-z0-9_']*)\b|\b(\d+(?:\.\d+)?)\b|(::|->|=>|<-|<>|\||\\)/g;
+    const lines = code.split('\n');
+    const out = new Array(lines.length);
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      let html = '';
+      let lastIdx = 0;
+      tokenRe.lastIndex = 0;
+      let m;
+      while ((m = tokenRe.exec(line)) !== null) {
+        if (m.index > lastIdx) {
+          html += escapeHtml(line.slice(lastIdx, m.index));
+        }
+        const tok = escapeHtml(m[0]);
+        if (m[1]) html += '<span class="tk-c">' + tok + '</span>';
+        else if (m[2]) html += '<span class="tk-s">' + tok + '</span>';
+        else if (m[3]) html += '<span class="tk-a">' + tok + '</span>';
+        else if (m[4]) html += '<span class="tk-k">' + tok + '</span>';
+        else if (m[5]) html += '<span class="tk-t">' + tok + '</span>';
+        else if (m[6]) html += '<span class="tk-n">' + tok + '</span>';
+        else if (m[7]) html += '<span class="tk-o">' + tok + '</span>';
+        else html += tok;
+        lastIdx = tokenRe.lastIndex;
+      }
+      if (lastIdx < line.length) {
+        html += escapeHtml(line.slice(lastIdx));
+      }
+      const sev = diagByLine && diagByLine.get(i + 1);
+      out[i] = sev
+        ? `<span class="pg-hl-line is-${sev}">${html || ' '}</span>`
+        : html;
+    }
+    return out.join('\n') + '\n';
+  }
+
   function highlightCode(code, lang) {
     if (!code) return '';
     const kwByLang = {
@@ -787,12 +826,19 @@ main = do
       this.lastOutputs = {};
       this.lastModuleName = 'Main';
       this.hasBooted = false;
+      this.hasAutofocused = false;
+      this.diagByLine = new Map();
       this.heroSourceCache = null;
 
       this.els = {
         root: document.getElementById('playground-app'),
+        editorWindow: document.querySelector('.pg-editor-window'),
         editor: document.getElementById('pg-editor'),
+        highlightPre: document.getElementById('pg-highlight'),
+        highlightCode: document.getElementById('pg-highlight-code'),
         gutter: document.getElementById('pg-gutter'),
+        loader: document.getElementById('pg-loader'),
+        loaderText: document.getElementById('pg-loader-text'),
         presets: document.getElementById('pg-presets'),
         presetDesc: document.getElementById('pg-preset-desc'),
         tabs: document.getElementById('code-target-tabs'),
@@ -843,21 +889,87 @@ main = do
     }
 
     observeForLazyBoot() {
-      if (this.hasBooted) return;
       if (typeof IntersectionObserver === 'undefined') {
         this.bootAndCompile();
         return;
       }
-      const io = new IntersectionObserver(
+      if (!this.hasBooted) {
+        const bootIo = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((e) => e.isIntersecting)) {
+              bootIo.disconnect();
+              this.bootAndCompile();
+            }
+          },
+          { rootMargin: '320px 0px' }
+        );
+        bootIo.observe(this.els.root);
+      }
+
+      // Smart one-time autofocus when user scrolls squarely into the Playground (desktop only)
+      const focusIo = new IntersectionObserver(
         (entries) => {
-          if (entries.some((e) => e.isIntersecting)) {
-            io.disconnect();
-            this.bootAndCompile();
+          if (this.hasAutofocused) {
+            focusIo.disconnect();
+            return;
+          }
+          const hit = entries.find((e) => e.isIntersecting && e.intersectionRatio >= 0.35);
+          if (hit) {
+            focusIo.disconnect();
+            this.focusEditor(false);
           }
         },
-        { rootMargin: '320px 0px' }
+        { threshold: [0.35, 0.5] }
       );
-      io.observe(this.els.root);
+      focusIo.observe(this.els.root);
+    }
+
+    focusEditor(force) {
+      if (!this.els.editor) return;
+      if (!force && (this.hasAutofocused || window.innerWidth < 760)) return;
+      const active = document.activeElement;
+      if (!force && active && active !== document.body && active !== document.documentElement) return;
+      this.hasAutofocused = true;
+      try {
+        this.els.editor.focus({ preventScroll: true });
+        // Place caret on an inviting editable line (e.g. inside greet or line 1)
+        const val = this.els.editor.value;
+        const idx = val.indexOf('"PureScript Act II"');
+        if (idx >= 0) {
+          this.els.editor.setSelectionRange(idx + 1, idx + 18);
+        }
+      } catch (_) {}
+      if (this.els.editorWindow) {
+        this.els.editorWindow.classList.remove('is-focus-pulse');
+        void this.els.editorWindow.offsetWidth;
+        this.els.editorWindow.classList.add('is-focus-pulse');
+      }
+    }
+
+    setLoading(isLoading, label) {
+      if (this.els.loader) {
+        this.els.loader.hidden = !isLoading;
+      }
+      if (label && this.els.loaderText) {
+        this.els.loaderText.textContent = label;
+      }
+      if (this.els.outputsWrap) {
+        this.els.outputsWrap.classList.toggle('is-compiling', Boolean(isLoading));
+      }
+    }
+
+    updateHighlight() {
+      if (!this.els.highlightCode) return;
+      this.els.highlightCode.innerHTML = highlightPureScript(this.els.editor.value, this.diagByLine);
+      this.syncEditorScroll();
+    }
+
+    syncEditorScroll() {
+      if (this.els.gutter) this.els.gutter.scrollTop = this.els.editor.scrollTop;
+      if (this.els.highlightPre) {
+        this.els.highlightPre.scrollTop = this.els.editor.scrollTop;
+        this.els.highlightPre.scrollLeft = this.els.editor.scrollLeft;
+      }
     }
 
     bootAndCompile() {
@@ -880,6 +992,7 @@ main = do
           }
           this.syncControls();
           this.updateGutter();
+          this.updateHighlight();
           this.bootAndCompile();
           return;
         }
@@ -891,12 +1004,15 @@ main = do
 
     bindEvents() {
       this.els.editor.addEventListener('input', () => {
+        this.diagByLine.clear();
         this.updateGutter();
-        this.scheduleCompile(220);
+        this.updateHighlight();
+        this.setLoading(true, 'Recompiling on edit...');
+        this.scheduleCompile(340);
       });
 
       this.els.editor.addEventListener('scroll', () => {
-        if (this.els.gutter) this.els.gutter.scrollTop = this.els.editor.scrollTop;
+        this.syncEditorScroll();
       });
 
       this.els.editor.addEventListener('keydown', (e) => {
@@ -908,7 +1024,9 @@ main = do
           el.value = el.value.slice(0, start) + '  ' + el.value.slice(end);
           el.selectionStart = el.selectionEnd = start + 2;
           this.updateGutter();
-          this.scheduleCompile(220);
+          this.updateHighlight();
+          this.setLoading(true, 'Recompiling on edit...');
+          this.scheduleCompile(340);
         }
       });
 
@@ -1060,8 +1178,10 @@ main = do
         if (this.onTargetChange) this.onTargetChange(this.activeTarget, false);
       }
 
+      this.diagByLine.clear();
       this.syncControls();
       this.updateGutter();
+      this.updateHighlight();
       if (triggerCompile) {
         this.bootAndCompile();
         this.compileNow();
@@ -1141,7 +1261,9 @@ main = do
       const worker = this.ensureWorker();
       const targets = explicitTargets || this.getRequestedTargets();
       const reqId = ++this.reqSeq;
-      this.setStatus('loading', 'Compiling in browser (' + targets.join(', ') + ')...');
+      const msg = 'Compiling in browser (' + targets.join(', ') + ')...';
+      this.setStatus('loading', msg);
+      this.setLoading(true, msg);
       worker.postMessage({
         type: 'compile',
         reqId,
@@ -1154,11 +1276,13 @@ main = do
       if (!msg) return;
       if (msg.type === 'status') {
         this.setStatus('loading', msg.message);
+        this.setLoading(true, msg.message);
         return;
       }
       if (msg.type !== 'result') return;
       if (msg.reqId !== this.reqSeq) return; // Ignore stale responses
 
+      this.setLoading(false);
       this.renderDiagnostics(msg.diagnostics || []);
       this.renderTypes(msg.types || []);
 
@@ -1261,6 +1385,16 @@ main = do
     }
 
     renderDiagnostics(diags) {
+      this.diagByLine.clear();
+      if (Array.isArray(diags)) {
+        diags.forEach((d) => {
+          if (d.line) {
+            const prev = this.diagByLine.get(d.line);
+            if (prev !== 'error') this.diagByLine.set(d.line, d.severity || 'error');
+          }
+        });
+      }
+      this.updateHighlight();
       if (!this.els.diagBox) return;
       if (!diags || diags.length === 0) {
         this.els.diagBox.hidden = true;

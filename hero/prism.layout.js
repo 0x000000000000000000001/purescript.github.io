@@ -28,6 +28,16 @@ export const LAYOUT = {
       { name: "id", psName: "id", type: "vec2<f32>", offset: 8, size: 8, align: 8 }
     ]
   },
+  Rec_bead_tail: {
+    size: 8,
+    align: 4,
+    stride: 8,
+    addressSpace: "storage",
+    fields: [
+      { name: "bead", psName: "bead", type: "f32", offset: 0, size: 4, align: 4 },
+      { name: "tail", psName: "tail", type: "f32", offset: 4, size: 4, align: 4 }
+    ]
+  },
   Rec_dist_pos_matId: {
     size: 32,
     align: 16,
@@ -89,17 +99,6 @@ export const LAYOUT = {
       { name: "_0", psName: "value0", type: "vec3<f32>", offset: 0, size: 12, align: 16 },
       { name: "_1", psName: "value1", type: "f32", offset: 12, size: 4, align: 4 },
       { name: "_2", psName: "value2", type: "f32", offset: 16, size: 4, align: 4 }
-    ]
-  },
-  ChevronPrism: {
-    size: 32,
-    align: 16,
-    stride: 32,
-    addressSpace: "storage",
-    fields: [
-      { name: "_0", psName: "value0", type: "vec3<f32>", offset: 0, size: 12, align: 16 },
-      { name: "_1", psName: "value1", type: "vec3<f32>", offset: 16, size: 12, align: 16 },
-      { name: "_2", psName: "value2", type: "f32", offset: 28, size: 4, align: 4 }
     ]
   },
   Rec_pos_thickness: {
@@ -209,6 +208,17 @@ export function unpackRec_d1_d2_id(view, base = 0) {
   };
 }
 
+export function packRec_bead_tail(val, view, base = 0) {
+  view.setFloat32(base + 0, val.bead, true);
+  view.setFloat32(base + 4, val.tail, true);
+}
+export function unpackRec_bead_tail(view, base = 0) {
+  return {
+    bead: view.getFloat32(base + 0, true),
+    tail: view.getFloat32(base + 4, true)
+  };
+}
+
 export function packRec_dist_pos_matId(val, view, base = 0) {
   view.setFloat32(base + 0, val.dist, true);
   { const _v = readVec3(val.pos); view.setFloat32(base + 16, _v[0], true); view.setFloat32(base + 16 + 4, _v[1], true); view.setFloat32(base + 16 + 8, _v[2], true); }
@@ -301,20 +311,6 @@ export function unpackOctaCrystal(view, base = 0) {
     value0: { value0: view.getFloat32(base + 0, true), value1: view.getFloat32(base + 0 + 4, true), value2: view.getFloat32(base + 0 + 8, true) },
     value1: view.getFloat32(base + 12, true),
     value2: view.getFloat32(base + 16, true)
-  };
-}
-
-export function packChevronPrism(val, view, base = 0) {
-  { const _v = readVec3(val.value0); view.setFloat32(base + 0, _v[0], true); view.setFloat32(base + 0 + 4, _v[1], true); view.setFloat32(base + 0 + 8, _v[2], true); }
-  { const _v = readVec3(val.value1); view.setFloat32(base + 16, _v[0], true); view.setFloat32(base + 16 + 4, _v[1], true); view.setFloat32(base + 16 + 8, _v[2], true); }
-  view.setFloat32(base + 28, val.value2, true);
-}
-export function unpackChevronPrism(view, base = 0) {
-  return {
-    tag: "ChevronPrism",
-    value0: { value0: view.getFloat32(base + 0, true), value1: view.getFloat32(base + 0 + 4, true), value2: view.getFloat32(base + 0 + 8, true) },
-    value1: { value0: view.getFloat32(base + 16, true), value1: view.getFloat32(base + 16 + 4, true), value2: view.getFloat32(base + 16 + 8, true) },
-    value2: view.getFloat32(base + 28, true)
   };
 }
 
