@@ -376,7 +376,7 @@
             </div>
 
             <p>
-              Run strongly-typed OTP supervision trees in production on Erlang/BEAM (<code>purerl</code> &amp; id3as's <code>purescript-backend-erl</code>), compile natively to Rust (<code>purust</code>) or Go (<code>gopurs</code>), plug into Python AI/ML (<code>pypurs</code>), or adopt PureScript gradually inside existing PHP 8 apps (<code>phpurs</code>) one module at a time without a big-bang rewrite.
+              Run strongly-typed OTP supervision trees in production on Erlang/BEAM (<code>purerl</code> &amp; id3as's <code>purescript-backend-erl</code>), compile natively to Rust (<code>purust</code>) or Go (<code>gopurs</code>), plug into Python AI/ML (<code>pypurs</code>), or introduce PureScript into existing PHP 8 apps (<code>phpurs</code>) one module at a time via Strangler Fig migrations.
             </p>
             <div class="platform-foot">
               <div class="platform-stack">
@@ -496,21 +496,21 @@
               <strong>The lead changes. The camera keeps pace.</strong> Go led yesterday, Rust leads today, and another runtime may lead tomorrow. Keeping domain software in PureScript means we get to <strong>root for every ecosystem</strong>: any breakthrough in Rust, Go, V8, BEAM, or WebGPU immediately benefits the same codebase.
             </p>
             <ul class="why-list">
-              <li><strong>Update 1 compiler, not <code>N</code> apps:</strong> when hardware or runtime priorities shift, switch targets instead of rewriting every application.</li>
-              <li><strong>No all-or-nothing rewrite:</strong> introduce PureScript one module at a time inside existing JS/TS, PHP, Go, or Rust codebases.</li>
+              <li><strong><code>N</code> apps, <code>1</code> compiler per target:</strong> when hardware or runtime priorities shift, switch one compiler instead of rewriting <code>N</code> applications.</li>
+              <li><strong>No all-or-nothing wall:</strong> adopt progressively via Strangler Fig migrations (replacing an existing JS/TS, PHP, Go, or Rust codebase one module at a time).</li>
             </ul>
           </article>
 
           <!-- Pillar B: Fix the Foundations -->
           <article class="why-card">
-            <div class="why-card-eyebrow">Correctness Without the Speed Compromise</div>
-            <h3>Strong foundations. Stop paying the hidden rewrite tax.</h3>
+            <div class="why-card-eyebrow">The Right Thing, Without the Compromise</div>
+            <h3>Fix the foundations. Stop paying the hidden rewrite tax.</h3>
 
-            <div class="why-illustration" aria-label="Contrast between fragile patched foundations and sound algebraic foundations compiled natively">
+            <div class="why-illustration" aria-label="Contrast between Worse is Better patched foundations and The Right Thing sound foundations compiled natively">
               <svg viewBox="0 0 480 156" class="why-svg">
                 <rect x="8" y="8" width="464" height="140" rx="10" fill="#070c17" stroke="rgba(255,255,255,0.08)" />
-                <!-- Left: Patched foundations -->
-                <text x="122" y="27" text-anchor="middle" fill="#f87171" font-size="9.5" font-weight="600" font-family="var(--font-mono)">PATCHED FOUNDATIONS</text>
+                <!-- Left: Worse is Better -->
+                <text x="122" y="27" text-anchor="middle" fill="#f87171" font-size="9" font-weight="600" font-family="var(--font-mono)">WORSE IS BETTER (PATCHED LATER)</text>
                 <path d="M 48 118 Q 122 38 196 118" fill="none" stroke="#f87171" stroke-width="2" stroke-dasharray="4 3" />
                 <line x1="68" y1="118" x2="108" y2="78" stroke="#fb923c" stroke-width="1.4" />
                 <line x1="176" y1="118" x2="136" y2="78" stroke="#fb923c" stroke-width="1.4" />
@@ -521,8 +521,8 @@
                 <!-- Divider -->
                 <line x1="240" y1="22" x2="240" y2="136" stroke="rgba(255,255,255,0.08)" />
 
-                <!-- Right: Sound foundations -->
-                <text x="358" y="27" text-anchor="middle" fill="#63f5bf" font-size="9.5" font-weight="600" font-family="var(--font-mono)">SOUND FOUNDATIONS</text>
+                <!-- Right: The Right Thing -->
+                <text x="358" y="27" text-anchor="middle" fill="#63f5bf" font-size="9" font-weight="600" font-family="var(--font-mono)">THE RIGHT THING (SOUND + NATIVE)</text>
                 <polygon points="358,42 406,78 392,118 324,118 310,78" fill="rgba(56,248,196,0.1)" stroke="#38f8c4" stroke-width="1.8" />
                 <line x1="358" y1="42" x2="358" y2="118" stroke="rgba(56,248,196,0.35)" stroke-width="1" />
                 <line x1="310" y1="78" x2="406" y2="78" stroke="rgba(56,248,196,0.35)" stroke-width="1" />
@@ -532,7 +532,7 @@
             </div>
 
             <p>
-              For decades, teams felt forced to trade away type safety and immutability to get raw speed or broad ecosystem reach, then spent years patching the cracks with runtime checks and defensive glue. Modern optimizing compilers end that compromise: write clean, sound domain code once and emit fast native or JS code.
+              Like the unfinished gothic cathedral of Beauvais, propped up by iron rods after collapsing under its own weight, much of modern software follows <strong>"Worse is Better"</strong>: ship quick on flimsy foundations, then patch the cracks forever. Optimizing native compilers let us finally build <strong>"The Right Thing"</strong> (sound, principled foundations) without giving up speed or ecosystem reach.
             </p>
             <div class="why-callout">
               <strong>The hidden cost of rewriting:</strong> even if AI translates an entire codebase into a new systems language overnight, <em>can your team confidently review a production fix in that language the next morning?</em> Keep the domain in PureScript and switch targets without rewriting the app.
@@ -549,12 +549,12 @@
             </div>
             <div class="ai-pillar-grid">
               <div class="ai-pillar">
-                <h4>No manual memory plumbing</h4>
-                <p>Pure, immutable data lets humans and coding agents restructure complex logic in minutes without fighting lifetimes or data races, while native backends still emit zero-GC machine code.</p>
+                <h4>Zero borrow-checker tax</h4>
+                <p>Pure, immutable ADTs let humans and coding agents refactor complex logic in minutes (no manual lifetimes or ownership plumbing to fight), while native backends still emit zero-GC machine code.</p>
               </div>
               <div class="ai-pillar">
-                <h4>Fast JS tests, identical native runs</h4>
-                <p>Run your test suite on JS in seconds before paying for a full native release build, with byte-for-byte identical behavior across targets.</p>
+                <h4>Seconds-long parity loop</h4>
+                <p>Run your test suite on JS in seconds before paying for a full native release build, with byte-for-byte identical output across targets.</p>
               </div>
               <div class="ai-pillar">
                 <h4>Compact context surface</h4>
@@ -641,7 +641,7 @@ eval = <span class="tk-k">case</span> _ <span class="tk-k">of</span>
           <button type="button" class="arch-stage" role="tab" aria-selected="false" data-arch-stage="2">
             <div class="arch-step">03 &middot; Optimizer</div>
             <h3>Typed CoreFn + PBO</h3>
-            <p>Arista's <code>purescript-backend-optimizer</code>: inlining, loop fusion, specialization, and dead-code elimination.</p>
+            <p>Arista's <code>purescript-backend-optimizer</code>: inlining, monomorphization, and deforestation (fusing intermediate collections into flat loops).</p>
           </button>
           <div class="arch-arrow" aria-hidden="true">&rarr;</div>
           <button type="button" class="arch-stage is-targets" role="tab" aria-selected="false" data-arch-stage="3">
@@ -737,7 +737,7 @@ eval = <span class="tk-k">case</span> _ <span class="tk-k">of</span>
             <pre class="mini-code"><code><span class="tk-k">data</span> <span class="tk-t">Order</span>
   = <span class="tk-t">Draft</span> | <span class="tk-t">Paid</span> <span class="tk-t">Int</span> | <span class="tk-t">Shipped</span> <span class="tk-t">String</span>
 <span class="tk-c">-- Missing branch -&gt; PartialCase</span></code></pre>
-            <button type="button" class="card-try-link" data-try-preset="safety" data-try-target="js">Try exhaustiveness check live &uarr;</button>
+            <button type="button" class="card-try-link" data-try-preset="safety" data-try-target="js">Trigger PartialCase live &uarr;</button>
           </article>
 
           <article class="card feature-card">

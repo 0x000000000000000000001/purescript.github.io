@@ -527,9 +527,9 @@
     },
     {
       tag: 'Stage 03 · Shared Optimizer (purescript-backend-optimizer)',
-      note: 'Cross-module inlining, dictionary elimination, and loop fusion collapse 3 passes into 1 flat loop.',
+      note: 'Inlining, monomorphization, and deforestation (eliminating intermediate collections) collapse 3 passes into 1 flat loop.',
       code:
-        `<span class="tk-c">-- After PBO inlining + specialization + loop fusion</span>\n` +
+        `<span class="tk-c">-- After PBO inlining + monomorphization + deforestation</span>\n` +
         `<span class="tk-c">-- 0 typeclass dicts · 0 closures · 0 intermediate arrays</span>\n` +
         `loop(xs <span class="tk-o">::</span> <span class="tk-t">Array</span> <span class="tk-t">Int</span>): acc = <span class="tk-n">0</span> <span class="tk-k">for</span> x <span class="tk-k">in</span> xs <span class="tk-k">if</span> x &gt; <span class="tk-n">10</span> { acc = acc + (x * <span class="tk-n">2</span>) }`,
     },
