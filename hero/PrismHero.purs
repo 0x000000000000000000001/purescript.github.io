@@ -275,9 +275,9 @@ makeClassicRig bob t mx my crystal =
   let
     globalB =
       makePrecess3
-        (t * 0.157 + 2.86 - my * 0.14)
-        (t * 0.21 + 3.08 + mx * 0.18)
-        (t * 0.113 + 1.32)
+        (t * 0.44 + 2.86 - my * 0.14)
+        (t * 0.58 + 3.08 + mx * 0.18)
+        (t * 0.24 + 1.32)
     spin1 = t * 0.92 + 0.35
     spin2 = 1.15 - t * 0.64
     spin3 = t * 0.31 + 0.65
@@ -287,29 +287,29 @@ makeClassicRig bob t mx my crystal =
     , ring1:
         makeArmillaryBasis
           globalB
-          0.22
+          0.08
           0.0
-          0.18
-          (Math.sin (t * 0.43 + 0.4) * 0.19)
-          (Math.cos (t * 0.31 + 1.1) * 0.16)
+          0.06
+          (Math.cos (t * 0.96 + 0.4) * 0.37)
+          (Math.sin (t * 0.96 + 0.4) * 0.35)
           spin1
     , ring2:
         makeArmillaryBasis
           globalB
-          1.46
-          0.62
-          (-0.18)
-          (Math.cos (t * 0.37 + 1.7) * 0.18)
-          (Math.sin (t * 0.29 + 0.5) * 0.16)
+          1.54
+          0.56
+          (-0.08)
+          (Math.cos (1.7 - t * 1.18) * 0.36)
+          (Math.sin (1.7 - t * 1.18) * 0.34)
           spin2
     , ring3:
         makeArmillaryBasis
           globalB
-          1.44
-          (-0.94)
-          0.22
-          (Math.sin (t * 0.23 + 2.4) * 0.17)
-          (Math.cos (t * 0.19 + 0.9) * 0.15)
+          1.52
+          (-1.01)
+          0.08
+          (Math.cos (t * 0.78 + 2.4) * 0.35)
+          (Math.sin (t * 0.78 + 2.4) * 0.33)
           spin3
     , o1: spinOffset spin1 (vec3 0.015 0.005 (-0.008))
     , o2: spinOffset spin2 (vec3 (-0.016) (-0.006) 0.012)
@@ -321,13 +321,13 @@ makeClassicRig bob t mx my crystal =
 
 makeWaveRig :: Number -> Number -> Number -> Number -> Basis3 -> SceneRig
 makeWaveRig bob t mx my crystal =
-  -- Fluid harmonic 3-axis precession with synchronized 120-degree wave nutations across the 3 separated planes
+  -- Fluid spherical X/Y sweep with synchronized 120-degree 360-deg conical nutations across 3 near-orthogonal planes
   let
     globalB =
       makePrecess3
-        (t * 0.193 + 2.72 - my * 0.15)
-        (t * 0.265 + 2.96 + mx * 0.20)
-        (t * 0.137 + 1.24)
+        (t * 0.52 + 2.72 - my * 0.15)
+        (t * 0.68 + 2.96 + mx * 0.20)
+        (t * 0.29 + 1.24)
     spin1 = t * 1.24 + 0.25
     spin2 = 0.85 - t * 0.88
     spin3 = t * 0.46 + 0.45
@@ -337,29 +337,29 @@ makeWaveRig bob t mx my crystal =
     , ring1:
         makeArmillaryBasis
           globalB
-          0.18
+          0.06
           0.0
-          0.14
-          (Math.sin (t * 0.89) * 0.21)
-          (Math.cos (t * 0.71 + 0.6) * 0.16)
+          0.06
+          (Math.cos (t * 1.24) * 0.40)
+          (Math.sin (t * 1.24) * 0.38)
           spin1
     , ring2:
         makeArmillaryBasis
           globalB
-          1.48
-          0.68
-          (-0.16)
-          (Math.sin (t * 0.89 + 2.094) * 0.20)
-          (Math.cos (t * 0.71 + 2.694) * 0.16)
+          1.55
+          0.58
+          (-0.06)
+          (Math.cos (t * 1.24 + 2.094) * 0.39)
+          (Math.sin (t * 1.24 + 2.094) * 0.37)
           spin2
     , ring3:
         makeArmillaryBasis
           globalB
-          1.46
-          (-0.88)
-          0.20
-          (Math.sin (t * 0.89 + 4.188) * 0.18)
-          (Math.cos (t * 0.71 + 4.788) * 0.14)
+          1.53
+          (-0.99)
+          0.07
+          (Math.cos (t * 1.24 + 4.188) * 0.38)
+          (Math.sin (t * 1.24 + 4.188) * 0.36)
           spin3
     , o1: spinOffset spin1 (vec3 0.014 0.004 (-0.009))
     , o2: spinOffset spin2 (vec3 (-0.015) (-0.005) 0.011)
@@ -371,13 +371,13 @@ makeWaveRig bob t mx my crystal =
 
 makeForgeRig :: Number -> Number -> Number -> Number -> Basis3 -> SceneRig
 makeForgeRig bob t mx my crystal =
-  -- Crisp near-orthogonal astronomical gimbal planes with stately 3-axis precession and refined nutation
+  -- Crisp near-orthogonal astronomical gimbal planes with dynamic 3-axis precession and conical nutation
   let
     globalB =
       makePrecess3
-        (t * 0.131 + 2.90 - my * 0.12)
-        (t * 0.179 + 3.12 + mx * 0.16)
-        (t * 0.097 + 1.36)
+        (t * 0.34 + 2.90 - my * 0.12)
+        (t * 0.46 + 3.12 + mx * 0.16)
+        (t * 0.19 + 1.36)
     spin1 = t * 0.78 + 0.52
     spin2 = 0.78 - t * 0.56
     spin3 = t * 0.26 + 0.40
@@ -387,29 +387,29 @@ makeForgeRig bob t mx my crystal =
     , ring1:
         makeArmillaryBasis
           globalB
-          0.10
+          0.05
           0.0
-          0.08
-          (Math.sin (t * 0.35 + 0.2) * 0.12)
-          (Math.cos (t * 0.27 + 0.8) * 0.10)
+          0.05
+          (Math.cos (t * 0.74 + 0.2) * 0.28)
+          (Math.sin (t * 0.74 + 0.2) * 0.26)
           spin1
     , ring2:
         makeArmillaryBasis
           globalB
-          1.54
-          0.52
-          (-0.10)
-          (Math.cos (t * 0.31 + 1.3) * 0.12)
-          (Math.sin (t * 0.25 + 0.4) * 0.10)
+          1.56
+          0.54
+          (-0.05)
+          (Math.cos (1.3 - t * 0.89) * 0.27)
+          (Math.sin (1.3 - t * 0.89) * 0.25)
           spin2
     , ring3:
         makeArmillaryBasis
           globalB
-          1.52
-          (-1.04)
-          0.12
-          (Math.sin (t * 0.21 + 2.1) * 0.11)
-          (Math.cos (t * 0.17 + 1.5) * 0.09)
+          1.55
+          (-1.03)
+          0.06
+          (Math.cos (t * 0.62 + 2.1) * 0.26)
+          (Math.sin (t * 0.62 + 2.1) * 0.24)
           spin3
     , o1: spinOffset spin1 (vec3 0.014 0.004 (-0.006))
     , o2: spinOffset spin2 (vec3 (-0.014) (-0.005) 0.011)

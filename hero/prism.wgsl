@@ -516,27 +516,27 @@ fn makeArmillaryBasis(globalB: Rec_rx_ry_rz, baseX: f32, baseY: f32, baseZ: f32,
 }
 
 fn makeClassicRig(bob: f32, t: f32, mx: f32, my: f32, crystal: Rec_rx_ry_rz) -> Rec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3 {
-  let globalB: Rec_rx_ry_rz = makePrecess3(((t * 0.157) + 2.86) - (my * 0.14), ((t * 0.21) + 3.08) + (mx * 0.18), (t * 0.113) + 1.32);
+  let globalB: Rec_rx_ry_rz = makePrecess3(((t * 0.44) + 2.86) - (my * 0.14), ((t * 0.58) + 3.08) + (mx * 0.18), (t * 0.24) + 1.32);
   let spin1: f32 = (t * 0.92) + 0.35;
   let spin2: f32 = 1.15 - (t * 0.64);
   let spin3: f32 = (t * 0.31) + 0.65;
-  return Rec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3(bob, crystal, makeArmillaryBasis(globalB, 0.22, 0.0, 0.18, sin((t * 0.43) + 0.4) * 0.19, cos((t * 0.31) + 1.1) * 0.16, spin1), makeArmillaryBasis(globalB, 1.46, 0.62, -0.18, cos((t * 0.37) + 1.7) * 0.18, sin((t * 0.29) + 0.5) * 0.16, spin2), makeArmillaryBasis(globalB, 1.44, -0.94, 0.22, sin((t * 0.23) + 2.4) * 0.17, cos((t * 0.19) + 0.9) * 0.15, spin3), rotYCS(cos(spin1), sin(spin1), vec3<f32>(0.015, 0.005, -0.008)), rotYCS(cos(spin2), sin(spin2), vec3<f32>(-0.016, -0.006, 0.012)), rotYCS(cos(spin3), sin(spin3), vec3<f32>(0.014, -0.008, 0.018)), 1.18, 1.33, 1.47);
+  return Rec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3(bob, crystal, makeArmillaryBasis(globalB, 0.08, 0.0, 0.06, cos((t * 0.96) + 0.4) * 0.37, sin((t * 0.96) + 0.4) * 0.35, spin1), makeArmillaryBasis(globalB, 1.54, 0.56, -0.08, cos(1.7 - (t * 1.18)) * 0.36, sin(1.7 - (t * 1.18)) * 0.34, spin2), makeArmillaryBasis(globalB, 1.52, -1.01, 0.08, cos((t * 0.78) + 2.4) * 0.35, sin((t * 0.78) + 2.4) * 0.33, spin3), rotYCS(cos(spin1), sin(spin1), vec3<f32>(0.015, 0.005, -0.008)), rotYCS(cos(spin2), sin(spin2), vec3<f32>(-0.016, -0.006, 0.012)), rotYCS(cos(spin3), sin(spin3), vec3<f32>(0.014, -0.008, 0.018)), 1.18, 1.33, 1.47);
 }
 
 fn makeWaveRig(bob: f32, t: f32, mx: f32, my: f32, crystal: Rec_rx_ry_rz) -> Rec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3 {
-  let globalB: Rec_rx_ry_rz = makePrecess3(((t * 0.193) + 2.72) - (my * 0.15), ((t * 0.265) + 2.96) + (mx * 0.2), (t * 0.137) + 1.24);
+  let globalB: Rec_rx_ry_rz = makePrecess3(((t * 0.52) + 2.72) - (my * 0.15), ((t * 0.68) + 2.96) + (mx * 0.2), (t * 0.29) + 1.24);
   let spin1: f32 = (t * 1.24) + 0.25;
   let spin2: f32 = 0.85 - (t * 0.88);
   let spin3: f32 = (t * 0.46) + 0.45;
-  return Rec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3(bob, crystal, makeArmillaryBasis(globalB, 0.18, 0.0, 0.14, sin(t * 0.89) * 0.21, cos((t * 0.71) + 0.6) * 0.16, spin1), makeArmillaryBasis(globalB, 1.48, 0.68, -0.16, sin((t * 0.89) + 2.094) * 0.2, cos((t * 0.71) + 2.694) * 0.16, spin2), makeArmillaryBasis(globalB, 1.46, -0.88, 0.2, sin((t * 0.89) + 4.188) * 0.18, cos((t * 0.71) + 4.788) * 0.14, spin3), rotYCS(cos(spin1), sin(spin1), vec3<f32>(0.014, 0.004, -0.009)), rotYCS(cos(spin2), sin(spin2), vec3<f32>(-0.015, -0.005, 0.011)), rotYCS(cos(spin3), sin(spin3), vec3<f32>(0.013, -0.007, 0.017)), 1.16, 1.3, 1.44);
+  return Rec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3(bob, crystal, makeArmillaryBasis(globalB, 0.06, 0.0, 0.06, cos(t * 1.24) * 0.4, sin(t * 1.24) * 0.38, spin1), makeArmillaryBasis(globalB, 1.55, 0.58, -0.06, cos((t * 1.24) + 2.094) * 0.39, sin((t * 1.24) + 2.094) * 0.37, spin2), makeArmillaryBasis(globalB, 1.53, -0.99, 0.07, cos((t * 1.24) + 4.188) * 0.38, sin((t * 1.24) + 4.188) * 0.36, spin3), rotYCS(cos(spin1), sin(spin1), vec3<f32>(0.014, 0.004, -0.009)), rotYCS(cos(spin2), sin(spin2), vec3<f32>(-0.015, -0.005, 0.011)), rotYCS(cos(spin3), sin(spin3), vec3<f32>(0.013, -0.007, 0.017)), 1.16, 1.3, 1.44);
 }
 
 fn makeForgeRig(bob: f32, t: f32, mx: f32, my: f32, crystal: Rec_rx_ry_rz) -> Rec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3 {
-  let globalB: Rec_rx_ry_rz = makePrecess3(((t * 0.131) + 2.9) - (my * 0.12), ((t * 0.179) + 3.12) + (mx * 0.16), (t * 0.097) + 1.36);
+  let globalB: Rec_rx_ry_rz = makePrecess3(((t * 0.34) + 2.9) - (my * 0.12), ((t * 0.46) + 3.12) + (mx * 0.16), (t * 0.19) + 1.36);
   let spin1: f32 = (t * 0.78) + 0.52;
   let spin2: f32 = 0.78 - (t * 0.56);
   let spin3: f32 = (t * 0.26) + 0.4;
-  return Rec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3(bob, crystal, makeArmillaryBasis(globalB, 0.1, 0.0, 0.08, sin((t * 0.35) + 0.2) * 0.12, cos((t * 0.27) + 0.8) * 0.1, spin1), makeArmillaryBasis(globalB, 1.54, 0.52, -0.1, cos((t * 0.31) + 1.3) * 0.12, sin((t * 0.25) + 0.4) * 0.1, spin2), makeArmillaryBasis(globalB, 1.52, -1.04, 0.12, sin((t * 0.21) + 2.1) * 0.11, cos((t * 0.17) + 1.5) * 0.09, spin3), rotYCS(cos(spin1), sin(spin1), vec3<f32>(0.014, 0.004, -0.006)), rotYCS(cos(spin2), sin(spin2), vec3<f32>(-0.014, -0.005, 0.011)), rotYCS(cos(spin3), sin(spin3), vec3<f32>(0.012, -0.006, 0.016)), 1.18, 1.33, 1.47);
+  return Rec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3(bob, crystal, makeArmillaryBasis(globalB, 0.05, 0.0, 0.05, cos((t * 0.74) + 0.2) * 0.28, sin((t * 0.74) + 0.2) * 0.26, spin1), makeArmillaryBasis(globalB, 1.56, 0.54, -0.05, cos(1.3 - (t * 0.89)) * 0.27, sin(1.3 - (t * 0.89)) * 0.25, spin2), makeArmillaryBasis(globalB, 1.55, -1.03, 0.06, cos((t * 0.62) + 2.1) * 0.26, sin((t * 0.62) + 2.1) * 0.24, spin3), rotYCS(cos(spin1), sin(spin1), vec3<f32>(0.014, 0.004, -0.006)), rotYCS(cos(spin2), sin(spin2), vec3<f32>(-0.014, -0.005, 0.011)), rotYCS(cos(spin3), sin(spin3), vec3<f32>(0.012, -0.006, 0.016)), 1.18, 1.33, 1.47);
 }
 
 fn makeSceneRig(params: Params) -> Rec_bob_crystal_ring1_ring2_ring3_o1_o2_o3_r1_r2_r3 {
