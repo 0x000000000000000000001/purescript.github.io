@@ -305,7 +305,7 @@
               <svg viewBox="0 0 420 66" class="pv-svg">
                 <rect x="6" y="13" width="112" height="40" rx="8" fill="rgba(255,122,61,0.1)" stroke="rgba(255,122,61,0.52)" />
                 <text x="62" y="31" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="600" font-family="var(--font-mono)">One PureScript</text>
-                <text x="62" y="45" text-anchor="middle" fill="#fdba74" font-size="8.8" font-family="var(--font-mono)">UI + Solver + PDF</text>
+                <text x="62" y="45" text-anchor="middle" fill="#fdba74" font-size="8.8" font-family="var(--font-mono)">UI + Domain Core</text>
                 <path d="M 120 26 L 160 20" fill="none" stroke="#f7df1e" stroke-opacity="0.7" stroke-width="1.5" />
                 <path d="M 120 40 L 160 46" fill="none" stroke="#ff7a3d" stroke-opacity="0.85" stroke-width="1.5" />
                 <rect x="164" y="4" width="248" height="58" rx="10" fill="rgba(12,18,34,0.88)" stroke="rgba(255,122,61,0.34)" stroke-dasharray="4 3" />
@@ -336,7 +336,7 @@
               Compile one PureScript codebase into both a static Web app (<code>purjs</code>) and a 100% offline native Desktop installer for <strong>Windows, macOS, and Linux</strong>. Your UI runs untouched in the WebView while compute-heavy PureScript engines run in-process as an embedded native Rust crate (<code>purust --lib</code>) with zero duplicated domain logic.
             </p>
             <p class="platform-proof">
-              <strong>Real-world proof:</strong> <a href="https://cutlist.frigo-dev.workers.dev/">CutList</a> ships one PureScript 2D/1D solver, pure-PureScript vector PDF 1.4 generator, and UI to both the Web and signed native Tauri 2 installers. The same <code>--lib</code> path opens up <strong>Tauri 2 Mobile (iOS/Android)</strong>, <strong>Wails (Go)</strong>, and <strong>UniFFI (Swift &amp; Kotlin)</strong>.
+              <strong>One library, every native shell:</strong> the same <code>--lib</code> build path powers <strong>Tauri 2 Desktop &amp; Mobile (iOS/Android)</strong>, <strong>Wails (Go)</strong>, and <strong>UniFFI (Swift &amp; Kotlin)</strong> without rewriting domain logic per platform.
             </p>
             <div class="platform-foot">
               <div class="platform-stack">

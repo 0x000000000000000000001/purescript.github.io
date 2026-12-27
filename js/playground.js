@@ -197,7 +197,7 @@ shadePixel p uv = case uv of
       label: 'Native Desktop Core (Tauri 2)',
       defaultTarget: 'rust',
       desc: 'Pure PureScript domain core compiled to a native Rust crate (purust --lib) inside Tauri 2 or to JS in the browser.',
-      code: `module CutList where
+      code: `module DesktopCore where
 
 import Prelude
 import Data.Array as Array
@@ -238,7 +238,7 @@ main = do
         , { label: "Top Shelf",  widthMm: 564, heightMm: 580 }
         ]
   let summary = computeCutSummary 3 cabinet
-  log ("CutList native core -> " <> show summary.parts <> " parts, " <> show summary.totalAreaCm2 <> " cm2 (kerf " <> show summary.kerfAllowanceMm <> " mm)")
+  log ("Native core -> " <> show summary.parts <> " parts, " <> show summary.totalAreaCm2 <> " cm2 (kerf " <> show summary.kerfAllowanceMm <> " mm)")
 `,
     },
     {
