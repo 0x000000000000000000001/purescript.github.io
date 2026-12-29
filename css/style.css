@@ -1805,6 +1805,7 @@ a:hover {
   font-family: var(--font-mono);
   font-size: 0.81rem;
   line-height: 1.6;
+  tab-size: 4;
   color: #e2e8f0;
   background: #080c17;
 }

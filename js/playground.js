@@ -871,8 +871,10 @@ PureScript."""
       for (let j = 0; j < parts.length; j++) expanded.push(parts[j]);
     }
 
-    // Re-indent cleanly by real brace/bracket depth outside strings and comments
+    // Re-indent cleanly by real brace/bracket/paren stack outside strings and comments
     const indented = [];
+    const stack = []; // entries: { ch: '{'|'['|'(', delta: 0|1, fromLine: number }
+    const MATCH_OPEN = { '}': '{', ']': '[', ')': '(' };
     let depth = 0;
     let inBlockComment = false;
     let inBacktick = false;
@@ -894,10 +896,10 @@ PureScript."""
         continue;
       }
 
-      let leadingCloses = 0;
+      const lineStartDepth = depth;
+      const pushedThisLine = [];
+      let leadingCloseDelta = 0;
       let sawCode = false;
-      let opens = 0;
-      let closes = 0;
       let inStr = false;
       let strCh = '';
 
@@ -940,30 +942,49 @@ PureScript."""
           continue;
         }
 
-        if (ch === '}' || ch === ']') {
-          if (!sawCode) leadingCloses++;
-          closes++;
-        } else if (ch === '{' || ch === '[') {
+        if (ch === '}' || ch === ']' || ch === ')') {
+          const expected = MATCH_OPEN[ch];
+          if (stack.length > 0 && stack[stack.length - 1].ch === expected) {
+            const popped = stack.pop();
+            if (popped.fromLine === i) {
+              const idx = pushedThisLine.lastIndexOf(popped);
+              if (idx >= 0) pushedThisLine.splice(idx, 1);
+            } else {
+              depth = Math.max(0, depth - popped.delta);
+              if (!sawCode) leadingCloseDelta += popped.delta;
+            }
+          }
+        } else if (ch === '{' || ch === '[' || ch === '(') {
           sawCode = true;
-          opens++;
-        } else if (ch !== ' ' && ch !== '\t' && ch !== ')' && ch !== ',' && ch !== ';') {
+          const entry = { ch, delta: 0, fromLine: i };
+          stack.push(entry);
+          pushedThisLine.push(entry);
+        } else if (ch !== ' ' && ch !== '\t' && ch !== ',' && ch !== ';') {
           sawCode = true;
         }
       }
 
-      const lineDepth = Math.max(0, depth - leadingCloses);
-      indented.push('  '.repeat(lineDepth) + trimmed);
-      depth = Math.max(0, depth + opens - closes);
+      if (pushedThisLine.length > 0) {
+        pushedThisLine[pushedThisLine.length - 1].delta = 1;
+        depth += 1;
+      }
+
+      let lineDepth = Math.max(0, lineStartDepth - leadingCloseDelta);
+      if (lang === 'go' && /^(?:case\b.*:|default\s*:)/.test(trimmed) && lineDepth > 0) {
+        lineDepth -= 1;
+      }
+      const indentUnit = lang === 'go' ? '\t' : '  ';
+      indented.push(indentUnit.repeat(lineDepth) + trimmed);
     }
 
-    // Remove redundant blank lines: multiple blanks, blank right after `{`, blank right before `}`
+    // Remove redundant blank lines: multiple blanks, blank right after `{`/`[`/`(`, blank right before `}`/`]`/`)`
     const cleaned = [];
     for (let i = 0; i < indented.length; i++) {
       const line = indented[i];
       if (line === '') {
         const prev = cleaned.length ? cleaned[cleaned.length - 1] : '';
         const next = i + 1 < indented.length ? indented[i + 1] : '';
-        if (prev === '' || /[\{\[]$/.test(prev.trim()) || /^[\}\]]/.test(next.trim())) {
+        if (prev === '' || /[\{\[\(]$/.test(prev.trim()) || /^[\}\]\)]/.test(next.trim())) {
           continue;
         }
       }
