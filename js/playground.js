@@ -1541,6 +1541,7 @@ PureScript."""
       this.debounceTimer = null;
       this.activeTarget = this.defaultTarget || 'js';
       this.activePreset = this.defaultPreset;
+      this.wgslSupported = this.activeTarget === 'wgsl';
       this.formatOutput = true;
       this.lastOutputs = {};
       this.lastModuleName = 'Main';
@@ -1635,7 +1636,7 @@ PureScript."""
       if (conn && (conn.saveData || conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g')) {
         return;
       }
-      const order = ['js', 'erlang', 'rust', 'go', 'wgsl', 'python', 'php', 'scheme'].filter(
+      const order = ['js', 'erlang', 'rust', 'go', 'python', 'php', 'scheme', 'wgsl'].filter(
         (t) => t !== this.activeTarget
       );
       const run = () => {
@@ -2113,7 +2114,15 @@ PureScript."""
         this.els.editor.value = preset.code;
       }
 
-      const nextTarget = (overrideTarget && TARGETS_META[overrideTarget]) ? overrideTarget : preset.defaultTarget;
+      let nextTarget;
+      if (overrideTarget && TARGETS_META[overrideTarget]) {
+        nextTarget = overrideTarget;
+      } else if (this.standalone && preset.defaultTarget !== 'wgsl' && this.activeTarget && this.activeTarget !== 'wgsl') {
+        nextTarget = this.activeTarget;
+      } else {
+        nextTarget = preset.defaultTarget;
+      }
+      this.wgslSupported = preset.defaultTarget === 'wgsl' || nextTarget === 'wgsl';
       if (nextTarget) {
         this.activeTarget = nextTarget;
         if (this.onTargetChange) this.onTargetChange(this.activeTarget, Boolean(triggerCompile));
@@ -2135,7 +2144,12 @@ PureScript."""
 
     setTarget(targetId, notifyParent) {
       if (!TARGETS_META[targetId]) return;
+      if (targetId === 'wgsl' && !this.wgslSupported && !this.userTouchedEditor) {
+        this.loadPreset('gpu', true, 'wgsl');
+        return;
+      }
       this.activeTarget = targetId;
+      if (targetId === 'wgsl') this.wgslSupported = true;
       this.syncControls();
       if (notifyParent && this.onTargetChange) {
         this.onTargetChange(targetId, true);
@@ -2156,6 +2170,8 @@ PureScript."""
         this.els.exampleSelect.value = this.activePreset;
       }
       document.querySelectorAll('#code-target-tabs .code-tab').forEach((b) => {
+        const isWgsl = b.dataset.target === 'wgsl';
+        b.hidden = isWgsl && !this.wgslSupported && this.activeTarget !== 'wgsl';
         const active = b.dataset.target === this.activeTarget;
         b.classList.toggle('is-active', active);
         b.setAttribute('aria-selected', active ? 'true' : 'false');
@@ -2241,6 +2257,11 @@ PureScript."""
           this.els.timingBadge.textContent = `mu ${msg.muMs} ms · local Web Worker`;
         }
         return;
+      }
+
+      if (typeof msg.wgslSupported === 'boolean') {
+        this.wgslSupported = msg.wgslSupported;
+        this.syncControls();
       }
 
       this.lastModuleName = msg.moduleName || 'Main';
