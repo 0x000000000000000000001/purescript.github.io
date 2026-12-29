@@ -1614,7 +1614,7 @@ PureScript."""
       if (conn && (conn.saveData || conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g')) {
         return;
       }
-      const order = ['erlang', 'rust', 'go', 'wgsl', 'python', 'php', 'scheme'].filter(
+      const order = ['js', 'erlang', 'rust', 'go', 'wgsl', 'python', 'php', 'scheme'].filter(
         (t) => t !== this.activeTarget
       );
       const run = () => {
