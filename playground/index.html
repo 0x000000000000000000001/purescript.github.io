@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PureScript Playground | Multi-Backend Live Compiler</title>
+  <meta name="description" content="Interactive in-browser PureScript playground running mu, purescript-backend-optimizer, and 8 target compilers (JavaScript, Rust, Go, Erlang/BEAM, WGSL, Python, PHP, Chez Scheme) locally in a Web Worker.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+
+  <link rel="icon" type="image/png" href="../img/favicon_clear-16.png" sizes="16x16">
+  <link rel="icon" type="image/png" href="../img/favicon_clear-32.png" sizes="32x32">
+  <link rel="icon" type="image/png" href="../img/favicon_clear-256.png" sizes="256x256">
+
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="./standalone.css">
+</head>
+
+<body class="pg-standalone-body">
+  <header class="pg-standalone-nav">
+    <div class="pg-standalone-container pg-standalone-nav-inner">
+      <div class="pg-standalone-brand">
+        <a href="../" class="nav-brand" aria-label="PureScript Overview">
+          <svg viewBox="6 6 85 52" aria-hidden="true">
+            <polygon points="65.619,50.241 59.156,44.206 30.775,44.206 37.238,50.241" />
+            <polygon points="37.238,29.085 30.775,35.12 59.156,35.12 65.619,29.085" />
+            <polygon points="65.617,19.997 59.156,13.96 30.777,13.96 37.238,19.997" />
+            <path d="M27.789,25.97l-4.27-4.271L7.689,37.53c-0.568,0.567-0.882,1.328-0.88,2.134c0,0.808,0.312,1.565,0.88,2.133l15.83,15.83l4.27-4.267L14.094,39.663L27.789,25.97z" />
+            <path d="M88.705,22.407L72.881,6.575l-4.268,4.269L82.301,24.54L68.613,38.235l4.268,4.269l15.824-15.827c0.57-0.572,0.885-1.331,0.885-2.139C89.588,23.731,89.275,22.976,88.705,22.407" />
+          </svg>
+        </a>
+        <div class="pg-standalone-title-wrap">
+          <h1 class="pg-standalone-title">
+            <span id="pg-brand-compiler" class="pg-brand-compiler">purjs</span>
+            <span class="pg-brand-sep">Playground</span>
+          </h1>
+          <p id="pg-brand-sub" class="pg-standalone-sub">PureScript to JavaScript (ES2022+) live in your browser</p>
+        </div>
+      </div>
+
+      <nav class="pg-standalone-links" aria-label="Backend links">
+        <a id="pg-link-secondary" class="pg-nav-pill" href="https://github.com/0x000000000000000000001/polypurs#javascript" target="_blank" rel="noopener">
+          Benchmarks
+        </a>
+        <a id="pg-link-github" class="pg-nav-pill is-accent" href="https://github.com/0x000000000000000000001/purjs" target="_blank" rel="noopener">
+          purjs on GitHub
+        </a>
+        <a class="pg-nav-pill" href="../">
+          PureScript Overview
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="playground" class="pg-standalone-main">
+    <div class="pg-standalone-container">
+      <div class="pg-engine-banner" role="note">
+        <span class="pg-engine-dot" aria-hidden="true"></span>
+        <span id="pg-engine-notice">
+          100% client-side in a local Web Worker (zero servers): runs <code>mu</code>, <code>purescript-backend-optimizer</code>, and the real target compilers compiled to JS by <code>purjs</code>.
+        </span>
+      </div>
+
+      <div id="playground-app" class="pg-shell">
+        <div class="pg-toolbar">
+          <div class="pg-example-bar">
+            <label for="pg-example-select" class="pg-label">Example</label>
+            <select id="pg-example-select" class="pg-select pg-example-select" aria-label="Choose PureScript example"></select>
+            <span id="pg-preset-desc" class="pg-preset-desc"></span>
+          </div>
+          <div class="pg-actions-right">
+            <button type="button" id="pg-reset-btn" class="pg-action-btn" title="Restore the selected example">Reset</button>
+            <button type="button" id="pg-share-btn" class="pg-action-btn" title="Copy a zero-database shareable link">Share URL</button>
+          </div>
+        </div>
+
+        <div id="code-target-tabs" class="code-tabs" role="tablist" aria-label="Choose target compiler"></div>
+
+        <div class="pg-workspace">
+          <div class="code-window pg-editor-window">
+            <div class="code-window-bar">
+              <span class="code-filename">
+                <span>Main.purs</span>
+                <span class="pg-editable-pill" title="Click and edit PureScript live">Editable</span>
+              </span>
+              <div class="pg-status-wrap">
+                <span id="pg-status-dot" class="pg-status-dot" data-state="idle" aria-hidden="true"></span>
+                <span id="pg-status-text" class="pg-status-text">Initializing local compilers...</span>
+              </div>
+            </div>
+
+            <div class="pg-editor-body">
+              <pre id="pg-gutter" class="pg-gutter" aria-hidden="true">1</pre>
+              <div class="pg-editor-stack">
+                <pre id="pg-highlight" class="pg-highlight" aria-hidden="true"><code id="pg-highlight-code"></code></pre>
+                <textarea id="pg-editor" class="pg-editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="PureScript source code editor"></textarea>
+              </div>
+            </div>
+
+            <div id="pg-diagnostics" class="pg-diagnostics" hidden></div>
+            <div id="pg-types-bar" class="pg-types-bar" hidden></div>
+
+            <div class="code-window-foot pg-editor-foot">
+              <span id="pg-timing-badge" class="pg-timing-badge">100% static &middot; 0 server calls</span>
+              <span class="pg-hint">Tab indents &middot; Edits recompile automatically</span>
+            </div>
+          </div>
+
+          <div class="pg-right-col">
+            <div id="pg-loader" class="pg-loader" hidden aria-live="polite">
+              <span class="pg-loader-bar" aria-hidden="true"></span>
+              <div class="pg-loader-pill">
+                <span class="pg-gem-spinner" aria-hidden="true"></span>
+                <span id="pg-loader-text">Compiling in browser...</span>
+              </div>
+            </div>
+
+            <div id="pg-outputs" class="pg-outputs is-single">
+              <div class="code-window is-target pg-out-panel">
+                <div class="code-window-bar">
+                  <span class="code-filename">Initializing local compilers...</span>
+                  <span class="target-badge is-official">Client-side Worker</span>
+                </div>
+                <pre class="pg-code-pre"><code>-- Loading mu frontend + precompiled stdlib externs locally in your browser...</code></pre>
+              </div>
+            </div>
+
+            <div id="pg-js-runner" class="pg-runner-box" hidden>
+              <div class="pg-runner-bar">
+                <div class="pg-runner-title">
+                  <span id="pg-runner-dot" class="pg-live-dot" aria-hidden="true"></span>
+                  <span id="pg-runner-title-text">Live Output (executed via purjs in sandboxed Worker)</span>
+                </div>
+                <div class="pg-runner-controls">
+                  <span id="pg-js-runtime" class="pg-ms-pill">0 ms</span>
+                  <button type="button" id="pg-run-js-btn" class="pg-mini-btn">Re-run</button>
+                </div>
+              </div>
+              <div id="pg-js-console" class="pg-console"></div>
+            </div>
+
+            <div id="pg-gpu-preview" class="pg-runner-box pg-gpu-box" hidden>
+              <div class="pg-runner-bar">
+                <div class="pg-runner-title">
+                  <span class="pg-live-dot is-gpu" aria-hidden="true"></span>
+                  <span>Live Shader Execution (Same PureScript)</span>
+                </div>
+                <div class="pg-runner-controls">
+                  <div class="pg-view-toggle">
+                    <button type="button" class="pg-view-btn is-active" data-gpu-mode="gpu">GPU (WGSL)</button>
+                    <button type="button" class="pg-view-btn" data-gpu-mode="cpu">CPU (JS)</button>
+                  </div>
+                  <button type="button" id="pg-apply-hero-btn" class="pg-mini-btn is-accent" hidden>Apply to Hero &uarr;</button>
+                </div>
+              </div>
+              <div class="pg-gpu-stage">
+                <canvas id="pg-gpu-canvas" class="pg-shader-canvas" width="480" height="220"></canvas>
+                <canvas id="pg-cpu-canvas" class="pg-shader-canvas" width="160" height="88" style="display: none;"></canvas>
+                <div id="pg-gpu-stats" class="pg-gpu-stats">Initializing WebGPU preview...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/playground.js"></script>
+  <script src="./standalone.js"></script>
+</body>
+
+</html>
