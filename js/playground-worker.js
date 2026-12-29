@@ -192,6 +192,16 @@ function collectTransitiveClosure(directImports) {
   return { corefnEntries, foreignEntries, depCount: order.length };
 }
 
+function isMaybeWgsl(muRes) {
+  if (!muRes || !muRes.ok) return false;
+  const imports = muRes.imports || [];
+  const incompatibleMod = /^(Effect|TryPureScript|Test\.|Data\.String|Data\.Array|Data\.List|Data\.Map|Data\.Set|Data\.Foldable|Data\.Traversable|Data\.Generic|Control\.MonadPlus)/;
+  if (imports.some((m) => incompatibleMod.test(m))) return false;
+  const types = muRes.types || [];
+  if (types.some((t) => /\b(String|Char|Effect|Array)\b|\|/.test(t.signature || ''))) return false;
+  return true;
+}
+
 async function handleCompile(msg) {
   const { reqId, source, targets, opts } = msg;
   const targetList = Array.isArray(targets) && targets.length > 0 ? targets : ['js'];
@@ -296,6 +306,31 @@ async function handleCompile(msg) {
       }
     }
 
+    let wgslSupported = false;
+    if (Object.prototype.hasOwnProperty.call(outputs, 'wgsl')) {
+      wgslSupported = Boolean(outputs.wgsl && outputs.wgsl.ok);
+    } else if (isMaybeWgsl(muRes)) {
+      const loadedWgsl =
+        globalThis.__PS_PLAYGROUND__ &&
+        globalThis.__PS_PLAYGROUND__.backends &&
+        globalThis.__PS_PLAYGROUND__.backends.wgsl;
+      if (loadedWgsl) {
+        try {
+          const probe = loadedWgsl.compile(
+            transitive.corefnEntries,
+            transitive.foreignEntries,
+            muRes.moduleName,
+            backendOpts
+          );
+          wgslSupported = Boolean(probe && probe.ok);
+        } catch (_) {
+          wgslSupported = false;
+        }
+      } else {
+        wgslSupported = true;
+      }
+    }
+
     self.postMessage({
       type: 'result',
       reqId,
@@ -306,6 +341,7 @@ async function handleCompile(msg) {
       moduleName: muRes.moduleName,
       diagnostics: muRes.diagnostics || [],
       types: muRes.types || [],
+      wgslSupported,
       outputs,
     });
   } catch (err) {

@@ -551,13 +551,15 @@ a:hover {
    ========================================================================== */
 
 .code-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 20px;
 }
 
 .code-tab {
+  flex: 1 1 calc(25% - 8px);
+  min-width: 195px;
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
@@ -572,6 +574,10 @@ a:hover {
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
+}
+
+.code-tab[hidden] {
+  display: none;
 }
 
 .code-tab:hover {
@@ -2966,9 +2972,13 @@ a:hover {
 }
 
 @media (max-width: 760px) {
-  .target-pills,
-  .code-tabs {
+  .target-pills {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .code-tab {
+    flex: 1 1 calc(50% - 8px);
+    min-width: 140px;
   }
 
   .code-tab .tab-compiler {
