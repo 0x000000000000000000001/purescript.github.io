@@ -141,7 +141,7 @@
     pg.init({
       basePath: '../',
       standalone: true,
-      defaultPreset: 'try-main',
+      defaultPreset: 'fusion',
       defaultTarget: initialTarget,
       onTargetChange: (targetId, isManual) => {
         updateChrome(targetId, Boolean(isManual) && initialized);
