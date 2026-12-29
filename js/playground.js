@@ -113,6 +113,42 @@
     },
   };
 
+  const TARGET_ALIASES = {
+    js: 'js',
+    javascript: 'js',
+    purjs: 'js',
+    erlang: 'erlang',
+    erl: 'erlang',
+    purerl: 'erlang',
+    'backend-erl': 'erlang',
+    'purescript-backend-erl': 'erlang',
+    rust: 'rust',
+    rs: 'rust',
+    purust: 'rust',
+    scheme: 'scheme',
+    scm: 'scheme',
+    purescm: 'scheme',
+    pscm: 'scheme',
+    wgsl: 'wgsl',
+    webgpu: 'wgsl',
+    gpu: 'wgsl',
+    purwgsl: 'wgsl',
+    go: 'go',
+    golang: 'go',
+    gopurs: 'go',
+    python: 'python',
+    py: 'python',
+    pypurs: 'python',
+    php: 'php',
+    phpurs: 'php',
+  };
+
+  function normalizeTargetId(raw) {
+    if (!raw || typeof raw !== 'string') return null;
+    const key = raw.trim().toLowerCase();
+    return TARGET_ALIASES[key] || null;
+  }
+
   const PRESETS = [
     // Act II showcase examples
     {
@@ -147,6 +183,45 @@ main = do
   log (greet { name: "PureScript", role: "multi-target" })
   log ("Circle area = " <> show (area disk))
   log ("Rect area   = " <> show (area panel))
+`,
+    },
+    {
+      id: 'fusion',
+      group: 'act2',
+      label: 'ADTs & Loop Fusion',
+      defaultTarget: 'js',
+      desc: 'ADTs, row polymorphism, and a declarative foldl/map/filter pipeline compiled into clean target code.',
+      code: `module Main where
+
+import Prelude
+import Data.Array (filter)
+import Data.Foldable (foldl)
+import Effect (Effect)
+import Effect.Console (log)
+
+data Shape
+  = Circle Number
+  | Rect Number Number
+
+area :: Shape -> Number
+area = case _ of
+  Circle r -> 3.141592653589793 * r * r
+  Rect w h -> w * h
+
+-- Compiled into a flat loop (zero intermediate arrays)
+sumDoubled :: Array Int -> Int
+sumDoubled xs = foldl (+) 0 (map (_ * 2) (filter (_ > 10) xs))
+
+-- Row-polymorphic: accepts any record containing a \`name\` field
+greet :: forall r. { name :: String | r } -> String
+greet user = "Hello, " <> user.name <> "!"
+
+main :: Effect Unit
+main = do
+  log (greet { name: "PureScript", role: "multi-target" })
+  log ("Circle area = " <> show (area (Circle 3.0)))
+  log ("Rect area   = " <> show (area (Rect 4.0 6.5)))
+  log ("sumDoubled  = " <> show (sumDoubled [ 4, 12, 7, 25, 11 ]))
 `,
     },
     {
@@ -1434,13 +1509,17 @@ PureScript."""
     constructor(opts) {
       this.onTargetChange = (opts && opts.onTargetChange) || null;
       this.onApplyHeroShader = (opts && opts.onApplyHeroShader) || null;
+      this.basePath = (opts && typeof opts.basePath === 'string') ? opts.basePath : '';
+      this.standalone = Boolean(opts && opts.standalone);
+      this.defaultPreset = (opts && opts.defaultPreset) || 'adts';
+      this.defaultTarget = (opts && opts.defaultTarget) ? normalizeTargetId(opts.defaultTarget) : null;
 
       this.worker = null;
       this.reqSeq = 0;
       this.reqSources = new Map();
       this.debounceTimer = null;
-      this.activeTarget = 'js';
-      this.activePreset = 'adts';
+      this.activeTarget = this.defaultTarget || 'js';
+      this.activePreset = this.defaultPreset;
       this.formatOutput = true;
       this.lastOutputs = {};
       this.lastModuleName = 'Main';
@@ -1476,6 +1555,7 @@ PureScript."""
         diagBox: document.getElementById('pg-diagnostics'),
         outputsWrap: document.getElementById('pg-outputs'),
         shareBtn: document.getElementById('pg-share-btn'),
+        resetBtn: document.getElementById('pg-reset-btn'),
         runJsBtn: document.getElementById('pg-run-js-btn'),
         jsRunnerWrap: document.getElementById('pg-js-runner'),
         jsRunnerDot: document.getElementById('pg-runner-dot'),
@@ -1502,8 +1582,10 @@ PureScript."""
       this.renderPresets();
       this.renderTargetTabs();
       this.initFromHashOrDefault();
-      this.observeForLazyBoot();
-      this.scheduleIdlePreload();
+      if (!this.standalone) {
+        this.observeForLazyBoot();
+        this.scheduleIdlePreload();
+      }
     }
 
     scheduleIdlePreload() {
@@ -1548,7 +1630,7 @@ PureScript."""
 
     ensureWorker() {
       if (this.worker) return this.worker;
-      this.worker = new Worker(new URL('js/playground-worker.js', document.baseURI), { type: 'module' });
+      this.worker = new Worker(new URL(this.basePath + 'js/playground-worker.js', document.baseURI), { type: 'module' });
       this.worker.addEventListener('message', (ev) => this.handleWorkerMessage(ev.data));
       this.worker.addEventListener('error', (ev) => {
         this.setStatus('error', 'Compiler worker error: ' + (ev.message || 'unknown'));
@@ -1672,6 +1754,10 @@ PureScript."""
     }
 
     scrollToPlayground() {
+      if (this.standalone) {
+        this.focusEditor(false);
+        return;
+      }
       const sec = document.getElementById('playground');
       if (!sec) return;
       const doScroll = () => {
@@ -1716,8 +1802,12 @@ PureScript."""
     }
 
     async initFromHashOrDefault() {
-      // Support official try.purescript.org ?gist=<id> and ?github=/<owner>/<repo>/<ref>/<file>.purs links!
+      // Support official try.purescript.org ?gist=<id> and ?github=/<owner>/<repo>/<ref>/<file>.purs links,
+      // plus ?target=<backend> and ?preset=<id> deep-links.
       const qs = new URLSearchParams(window.location.search);
+      const reqTarget = normalizeTargetId(qs.get('target') || qs.get('backend') || '');
+      const reqPresetRaw = qs.get('preset') || '';
+      const reqPreset = PRESETS.some((p) => p.id === reqPresetRaw) ? reqPresetRaw : '';
       const gistId = qs.get('gist');
       const ghPath = qs.get('github');
       if (gistId && /^[a-fA-F0-9]+$/.test(gistId)) {
@@ -1729,6 +1819,10 @@ PureScript."""
             if (file && file.content) {
               this.activePreset = '';
               this.els.editor.value = file.content;
+              if (reqTarget) {
+                this.activeTarget = reqTarget;
+                if (this.onTargetChange) this.onTargetChange(this.activeTarget, false);
+              }
               this.syncControls();
               this.updateGutter();
               this.updateHighlight();
@@ -1745,6 +1839,10 @@ PureScript."""
           if (r.ok) {
             this.activePreset = '';
             this.els.editor.value = await r.text();
+            if (reqTarget) {
+              this.activeTarget = reqTarget;
+              if (this.onTargetChange) this.onTargetChange(this.activeTarget, false);
+            }
             this.syncControls();
             this.updateGutter();
             this.updateHighlight();
@@ -1756,12 +1854,29 @@ PureScript."""
       }
 
       if (await this.applyShareHash(window.location.hash, true)) {
+        if (reqTarget && !/ps=/.test(window.location.hash || '')) {
+          this.setTarget(reqTarget, false);
+        }
         return;
       }
+
+      if (!this.standalone && !reqTarget && !reqPreset) {
+        if (/^#playground(?:&|$)/.test(window.location.hash || '')) {
+          this.scrollToPlayground();
+        }
+        this.loadPreset('adts', false);
+        return;
+      }
+
+      const targetToUse = reqTarget || this.defaultTarget || undefined;
+      const presetToUse = reqPreset || (targetToUse === 'wgsl' ? 'gpu' : this.defaultPreset);
       if (/^#playground(?:&|$)/.test(window.location.hash || '')) {
         this.scrollToPlayground();
       }
-      this.loadPreset('adts', false);
+      await this.loadPreset(presetToUse, this.standalone || Boolean(reqTarget || reqPreset), targetToUse);
+      if (this.standalone) {
+        this.bootAndCompile();
+      }
     }
 
     bindEvents() {
@@ -1836,8 +1951,11 @@ PureScript."""
               code: this.els.editor.value,
               target: this.activeTarget,
             });
-            const url = window.location.origin + window.location.pathname + '#playground&ps=' + encoded;
-            window.history.replaceState(null, '', '#playground&ps=' + encoded);
+            const relUrl = this.standalone
+              ? '?target=' + encodeURIComponent(this.activeTarget) + '#ps=' + encoded
+              : '#playground&ps=' + encoded;
+            const url = window.location.origin + window.location.pathname + relUrl;
+            window.history.replaceState(null, '', relUrl);
             await navigator.clipboard.writeText(url);
             const orig = this.els.shareBtn.textContent;
             this.els.shareBtn.textContent = 'Link Copied!';
@@ -1849,6 +1967,13 @@ PureScript."""
           } catch (_) {
             // Fallback silently
           }
+        });
+      }
+
+      if (this.els.resetBtn) {
+        this.els.resetBtn.addEventListener('click', () => {
+          const fallbackPreset = this.activeTarget === 'wgsl' ? 'gpu' : this.defaultPreset;
+          this.loadPreset(this.activePreset || fallbackPreset, true, this.activeTarget);
         });
       }
 
@@ -1953,7 +2078,10 @@ PureScript."""
         if (!this.heroSourceCache) {
           this.setStatus('loading', 'Fetching hero/PrismHero.purs...');
           try {
-            const r = await fetch(preset.fetchUrl);
+            const fetchUrl = this.basePath
+              ? new URL(this.basePath + preset.fetchUrl, document.baseURI).href
+              : preset.fetchUrl;
+            const r = await fetch(fetchUrl);
             this.heroSourceCache = await r.text();
           } catch (e) {
             this.heroSourceCache = '-- Failed to load ' + preset.fetchUrl + ': ' + e.message;
@@ -1976,8 +2104,11 @@ PureScript."""
       this.updateGutter();
       this.updateHighlight();
       if (triggerCompile) {
-        this.bootAndCompile();
-        this.compileNow();
+        if (!this.hasBooted) {
+          this.bootAndCompile();
+        } else {
+          this.compileNow();
+        }
       }
     }
 
@@ -2376,6 +2507,7 @@ PureScript."""
 
   window.PureScriptPlayground = {
     TARGETS_META,
+    normalizeTargetId,
     init: (opts) => new PlaygroundController(opts),
   };
 })();
