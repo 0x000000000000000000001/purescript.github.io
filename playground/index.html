@@ -17,6 +17,10 @@
 
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="./standalone.css">
+
+  <link rel="preload" as="fetch" crossorigin href="./mu-core.mjs.gz">
+  <link rel="preload" as="fetch" crossorigin href="./stdlib-externs.json.gz">
+  <link rel="preload" as="fetch" crossorigin href="./stdlib-corefn.json.gz">
 </head>
 
 <body class="pg-standalone-body">
@@ -118,16 +122,6 @@
               </div>
             </div>
 
-            <div id="pg-outputs" class="pg-outputs is-single">
-              <div class="code-window is-target pg-out-panel">
-                <div class="code-window-bar">
-                  <span class="code-filename">Initializing local compilers...</span>
-                  <span class="target-badge is-official">Client-side Worker</span>
-                </div>
-                <pre class="pg-code-pre"><code>-- Loading mu frontend + precompiled stdlib externs locally in your browser...</code></pre>
-              </div>
-            </div>
-
             <div id="pg-js-runner" class="pg-runner-box" hidden>
               <div class="pg-runner-bar">
                 <div class="pg-runner-title">
@@ -160,6 +154,16 @@
                 <canvas id="pg-gpu-canvas" class="pg-shader-canvas" width="480" height="220"></canvas>
                 <canvas id="pg-cpu-canvas" class="pg-shader-canvas" width="160" height="88" style="display: none;"></canvas>
                 <div id="pg-gpu-stats" class="pg-gpu-stats">Initializing WebGPU preview...</div>
+              </div>
+            </div>
+
+            <div id="pg-outputs" class="pg-outputs is-single">
+              <div class="code-window is-target pg-out-panel">
+                <div class="code-window-bar">
+                  <span class="code-filename">Initializing local compilers...</span>
+                  <span class="target-badge is-official">Client-side Worker</span>
+                </div>
+                <pre class="pg-code-pre"><code>-- Loading mu frontend + precompiled stdlib externs locally in your browser...</code></pre>
               </div>
             </div>
           </div>
