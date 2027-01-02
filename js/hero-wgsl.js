@@ -12,6 +12,14 @@
 (function () {
   'use strict';
 
+  const ASSET_VERSION = (() => {
+    try {
+      const s = document.currentScript;
+      if (s && s.src) return new URL(s.src, document.baseURI).searchParams.get('v') || '';
+    } catch (_) {}
+    return '';
+  })();
+
   const SPECTRUM_MODES = ['ClassicPrism', 'DispersionWave', 'LatticeForge'];
 
   // Physical rainbow dispersion order (warm top -> cool bottom, ROYGBIV):
@@ -71,7 +79,11 @@
 
   function resolveAssetUrl(pathOrUrl) {
     try {
-      return new URL(pathOrUrl, document.baseURI).href;
+      const u = new URL(pathOrUrl, document.baseURI);
+      if (ASSET_VERSION && (u.protocol === 'http:' || u.protocol === 'https:') && !u.searchParams.has('v')) {
+        u.searchParams.set('v', ASSET_VERSION);
+      }
+      return u.href;
     } catch (_) {
       return pathOrUrl;
     }
