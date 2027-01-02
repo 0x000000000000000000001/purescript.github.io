@@ -1832,6 +1832,13 @@ a:hover {
   border-bottom: 1px solid var(--border);
 }
 
+#pg-js-runner .pg-runner-bar {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
 .pg-runner-title {
   display: inline-flex;
   align-items: center;
@@ -1844,6 +1851,7 @@ a:hover {
 .pg-live-dot {
   width: 8px;
   height: 8px;
+  flex-shrink: 0;
   border-radius: 999px;
   background: #f7df1e;
   box-shadow: 0 0 8px rgba(247, 223, 30, 0.8);
