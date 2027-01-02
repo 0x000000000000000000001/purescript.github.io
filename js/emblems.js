@@ -3,7 +3,7 @@
  *
  * Pure math helpers + vector silhouettes for:
  * - The triangulated PureScript crystal mark (< ≡ >) from img/logo.svg
- * - The target language emblems (JS, Go, Erlang, Rust, Java, .NET/C#, C++, Python, Lua)
+ * - The target language emblems (JS, Go, Erlang, Ruby, Rust, Java, .NET/C#, C++, Python, Lua)
  * - 3D angular mineral crystal shards and internal glyph diamond facets
  */
 (function () {
@@ -585,6 +585,47 @@
 
       cache.dotnet = { glyph, frame, fillRule: 'nonzero' };
       cache.csharp = cache.dotnet;
+    }
+
+    // Ruby: classic faceted cut ruby gemstone silhouette + luminous inner facet ridges
+    {
+      const glyph = new Path2D();
+      glyph.moveTo(-0.48, -0.68);
+      glyph.lineTo(0.48, -0.68);
+      glyph.lineTo(0.86, -0.20);
+      glyph.lineTo(0.0, 0.84);
+      glyph.lineTo(-0.86, -0.20);
+      glyph.closePath();
+
+      const accent = new Path2D();
+      const addFacetRibbon = (x1, y1, x2, y2, hw) => {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = (-dy / len) * hw;
+        const ny = (dx / len) * hw;
+        accent.moveTo(x1 + nx, y1 + ny);
+        accent.lineTo(x2 + nx, y2 + ny);
+        accent.lineTo(x2 - nx, y2 - ny);
+        accent.lineTo(x1 - nx, y1 - ny);
+        accent.closePath();
+      };
+
+      // Girdle band, crown shoulders, and pavilion facet creases
+      addFacetRibbon(-0.82, -0.20, 0.82, -0.20, 0.018);
+      addFacetRibbon(-0.46, -0.66, -0.34, -0.20, 0.017);
+      addFacetRibbon(0.46, -0.66, 0.34, -0.20, 0.017);
+      addFacetRibbon(-0.34, -0.20, 0.0, 0.79, 0.017);
+      addFacetRibbon(0.34, -0.20, 0.0, 0.79, 0.017);
+
+      // Subtle top-left crown specular glint
+      accent.moveTo(-0.34, -0.58);
+      accent.lineTo(-0.14, -0.58);
+      accent.lineTo(-0.10, -0.32);
+      accent.lineTo(-0.27, -0.32);
+      accent.closePath();
+
+      cache.ruby = { glyph, frame: null, accent, fillRule: 'nonzero' };
     }
 
     return cache;
