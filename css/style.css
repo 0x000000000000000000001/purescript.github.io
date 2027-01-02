@@ -339,12 +339,12 @@ a:hover {
   filter: blur(4px);
 }
 
-/* Interactive Target Gem Pills (balanced 4x2 grid matching spectral order) */
+/* Interactive Target Gem Pills (balanced 5x2 grid matching spectral order) */
 .target-pills {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
-  max-width: 540px;
+  max-width: 630px;
   margin: 0 0 32px;
 }
 
@@ -352,8 +352,9 @@ a:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: 7px;
+  padding: 8px 10px;
+  white-space: nowrap;
   border-radius: 999px;
   background: rgba(12, 17, 30, 0.66);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -558,8 +559,8 @@ a:hover {
 }
 
 .code-tab {
-  flex: 1 1 calc(25% - 8px);
-  min-width: 195px;
+  flex: 1 1 calc(20% - 8px);
+  min-width: 185px;
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;

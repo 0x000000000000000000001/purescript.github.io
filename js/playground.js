@@ -1,6 +1,6 @@
 /**
  * PureScript Act II Live Multi-Backend In-Browser Playground
- * Zero backend servers: runs mu + purescript-backend-optimizer + 8 PureScript
+ * Zero backend servers: runs mu + purescript-backend-optimizer + 10 PureScript
  * compilers (all compiled by purjs) locally inside a Web Worker.
  */
 (function () {
@@ -45,6 +45,19 @@
       rgb: '255, 122, 61',
       lang: 'rust',
       note: 'Community native Rust backend (purust): monomorphized enums, borrowed references, and zero-GC native Rust (also powers Tauri 2 --lib crates).',
+    },
+    java: {
+      id: 'java',
+      name: 'Java',
+      compiler: 'javapurs',
+      origin: 'community',
+      originLabel: 'Community',
+      badge: 'Community · JVM (javapurs)',
+      badgeKind: 'active',
+      color: '#f59e0b',
+      rgb: '245, 158, 11',
+      lang: 'java',
+      note: 'Community JVM backend (javapurs): Java 17/21+ sealed ADT interfaces, unboxed scalar workers, typed record shapes, Virtual Threads, and Maven/JVM FFI.',
     },
     scheme: {
       id: 'scheme',
@@ -111,6 +124,19 @@
       lang: 'php',
       note: 'Community PHP 8+ backend (phpurs): typed PHP 8 classes and functions for progressive migrations and Composer ecosystems.',
     },
+    dotnet: {
+      id: 'dotnet',
+      name: '.NET (C# & F#)',
+      compiler: 'sharpurs',
+      origin: 'community',
+      originLabel: 'Community',
+      badge: 'Community · .NET (sharpurs)',
+      badgeKind: 'active',
+      color: '#c86bff',
+      rgb: '200, 107, 255',
+      lang: 'csharp',
+      note: 'Community .NET backend (sharpurs): modern typed C# codegen with both C# (.cs) and F# (.fs) FFI, CoreCLR JIT, NativeAOT, and NuGet interop.',
+    },
   };
 
   const TARGET_ALIASES = {
@@ -125,6 +151,9 @@
     rust: 'rust',
     rs: 'rust',
     purust: 'rust',
+    java: 'java',
+    jvm: 'java',
+    javapurs: 'java',
     scheme: 'scheme',
     scm: 'scheme',
     purescm: 'scheme',
@@ -141,6 +170,13 @@
     pypurs: 'python',
     php: 'php',
     phpurs: 'php',
+    dotnet: 'dotnet',
+    '.net': 'dotnet',
+    csharp: 'dotnet',
+    cs: 'dotnet',
+    fsharp: 'dotnet',
+    fs: 'dotnet',
+    sharpurs: 'dotnet',
   };
 
   function normalizeTargetId(raw) {
@@ -156,7 +192,7 @@
       group: 'act2',
       label: 'ADTs & Row Poly',
       defaultTarget: 'js',
-      desc: 'One PureScript module compiled live across JS, Rust, Go, Erlang, Python, PHP, Scheme, and WGSL.',
+      desc: 'One PureScript module compiled live across JS, Rust, Go, Java, .NET (C# & F#), Erlang, Python, PHP, Scheme, and WGSL.',
       code: `module Main where
 
 import Prelude
@@ -763,7 +799,7 @@ PureScript."""
     },
   ];
 
-  const BRACE_LANGS = new Set(['rust', 'go', 'js', 'php', 'wgsl']);
+  const BRACE_LANGS = new Set(['rust', 'go', 'js', 'php', 'wgsl', 'java', 'csharp']);
 
   // Lightweight, semantics-preserving target code formatter (enabled by default, toggleable to raw output)
   function expandLongBraceLine(line, lang) {
@@ -1086,6 +1122,8 @@ PureScript."""
       erlang: /\b(case|of|end|fun|begin|when|if|receive|after|try|catch|true|false|andalso|orelse|not|div|rem|band|bor|bxor|bsl|bsr)\b/g,
       python: /\b(def|class|return|if|elif|else|for|in|while|import|from|as|lambda|try|except|raise|pass|break|continue|with|yield|None|True|False|and|or|not|is)\b/g,
       php: /\b(namespace|use|final|class|public|private|protected|function|return|if|else|elseif|for|foreach|while|switch|case|default|throw|new|const|match|fn|true|false|null|instanceof|static)\b/g,
+      java: /\b(package|import|public|private|protected|static|final|sealed|permits|class|interface|record|extends|implements|return|if|else|for|while|switch|case|default|break|continue|new|instanceof|throw|try|catch|true|false|null|this|super|var)\b/g,
+      csharp: /\b(using|namespace|public|private|protected|internal|static|readonly|sealed|abstract|override|virtual|class|struct|interface|record|return|if|else|for|foreach|while|switch|case|default|break|continue|new|is|as|in|out|ref|throw|try|catch|true|false|null|this|base|var|unchecked|checked|typeof|nameof|yield)\b/g,
       wgsl: /\b(struct|fn|var|let|const|if|else|for|while|loop|switch|case|default|return|break|continue|override|enable|true|false|uniform|storage|read_write|read|workgroup)\b/g,
       scheme: /\b(library|export|import|prefix|define|lambda|let|let\*|cond|if|else|begin|define-record-type|fields|immutable|set!)\b/g,
       purescript: /\b(module|where|import|as|data|type|newtype|class|instance|derive|forall|case|of|let|in|if|then|else|do|ado|foreign|infix|infixl|infixr)\b/g,
@@ -1154,6 +1192,12 @@ PureScript."""
         masked = masked.replace(/\b(f64|f32|i64|i32|u32|usize|bool|String|Vec|Option|Result|Rc)\b/g, '<span class="tk-t">$1</span>');
       } else if (lang === 'go') {
         masked = masked.replace(/\b(float64|float32|int64|int32|uint32|int|string|bool|byte|any)\b/g, '<span class="tk-t">$1</span>');
+      } else if (lang === 'java') {
+        masked = masked.replace(/@[A-Za-z_][A-Za-z0-9_]*/g, '<span class="tk-a">$&</span>');
+        masked = masked.replace(/\b(int|double|long|boolean|char|byte|short|float|void|String|Object|Integer|Double|Boolean|Character|Map|List|Function|Supplier|RuntimeException)\b/g, '<span class="tk-t">$1</span>');
+      } else if (lang === 'csharp') {
+        masked = masked.replace(/^(\s*)(\[(?:global::)?[A-Za-z_][^\]]*\])/, '$1<span class="tk-a">$2</span>');
+        masked = masked.replace(/\b(int|double|long|bool|char|byte|short|float|decimal|void|string|object|Func|Action|Task|Dictionary|List|IEnumerable|IReadOnlyDictionary|Exception)\b/g, '<span class="tk-t">$1</span>');
       }
       masked = masked.replace(kwRe, '<span class="tk-k">$1</span>');
       masked = masked.replace(/\u0001S(\d+)\u0002/g, (_, idx) => strings[Number(idx)]);
@@ -1524,7 +1568,7 @@ PureScript."""
     }
   }
 
-  const CPU_TARGETS = new Set(['js', 'erlang', 'rust', 'scheme', 'go', 'python', 'php']);
+  const CPU_TARGETS = new Set(['js', 'erlang', 'rust', 'java', 'scheme', 'go', 'python', 'php', 'dotnet']);
 
   class PlaygroundController {
     constructor(opts) {
@@ -1636,7 +1680,7 @@ PureScript."""
       if (conn && (conn.saveData || conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g')) {
         return;
       }
-      const order = ['js', 'erlang', 'rust', 'go', 'python', 'php', 'scheme', 'wgsl'].filter(
+      const order = ['js', 'erlang', 'rust', 'java', 'go', 'dotnet', 'python', 'php', 'scheme', 'wgsl'].filter(
         (t) => t !== this.activeTarget
       );
       const run = () => {
@@ -2292,7 +2336,7 @@ PureScript."""
           : `${meta.compiler}: ${primaryOut.error || 'compile error'}`
       );
 
-      // Live Program Output on ALL 7 CPU targets (JS executes directly; Go/Rust/Erlang/Python/PHP/Scheme
+      // Live Program Output on ALL 9 CPU targets (JS executes directly; Rust/Go/Java/.NET/Erlang/Python/PHP/Scheme
       // preview the exact verified PureScript semantics locally while displaying real generated native code)
       const hasMain = (msg.types || []).some((t) => t.name === 'main');
       const hasJsForSource = typeof reqSource === 'string' && this.lastJsBundleSource === reqSource && Boolean(this.lastJsBundleCode);

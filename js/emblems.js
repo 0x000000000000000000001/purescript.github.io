@@ -3,7 +3,7 @@
  *
  * Pure math helpers + vector silhouettes for:
  * - The triangulated PureScript crystal mark (< ≡ >) from img/logo.svg
- * - The 7 target language emblems (JS, Go, Erlang, Rust, C++, Python, Lua)
+ * - The target language emblems (JS, Go, Erlang, Rust, Java, .NET/C#, C++, Python, Lua)
  * - 3D angular mineral crystal shards and internal glyph diamond facets
  */
 (function () {
@@ -497,6 +497,94 @@
       glyph.closePath();
 
       cache.rust = { glyph, frame: null, fillRule: 'evenodd' };
+    }
+
+    // Java: stylized steaming coffee cup, handle, saucer, and twin vapor curves
+    {
+      const glyph = new Path2D();
+
+      // Cup body
+      glyph.moveTo(-0.46, -0.06);
+      glyph.lineTo(0.32, -0.06);
+      glyph.lineTo(0.24, 0.44);
+      glyph.bezierCurveTo(0.22, 0.56, 0.12, 0.62, -0.07, 0.62);
+      glyph.bezierCurveTo(-0.26, 0.62, -0.36, 0.56, -0.38, 0.44);
+      glyph.closePath();
+
+      // Handle outer ring
+      glyph.moveTo(0.31, 0.02);
+      glyph.lineTo(0.47, 0.02);
+      glyph.bezierCurveTo(0.66, 0.02, 0.72, 0.13, 0.70, 0.25);
+      glyph.bezierCurveTo(0.68, 0.39, 0.55, 0.46, 0.37, 0.46);
+      glyph.lineTo(0.26, 0.46);
+      glyph.lineTo(0.28, 0.34);
+      glyph.lineTo(0.39, 0.34);
+      glyph.bezierCurveTo(0.50, 0.34, 0.56, 0.30, 0.57, 0.23);
+      glyph.bezierCurveTo(0.58, 0.16, 0.53, 0.13, 0.44, 0.13);
+      glyph.lineTo(0.30, 0.13);
+      glyph.closePath();
+
+      // Saucer base
+      glyph.moveTo(-0.62, 0.70);
+      glyph.lineTo(0.50, 0.70);
+      glyph.bezierCurveTo(0.44, 0.80, 0.24, 0.84, -0.06, 0.84);
+      glyph.bezierCurveTo(-0.36, 0.84, -0.56, 0.80, -0.62, 0.70);
+      glyph.closePath();
+
+      // Twin rising steam ribbons
+      const addSteam = (sx, topY) => {
+        glyph.moveTo(sx - 0.05, -0.18);
+        glyph.bezierCurveTo(sx - 0.18, -0.36, sx + 0.14, -0.50, sx - 0.02, topY);
+        glyph.lineTo(sx + 0.09, topY + 0.04);
+        glyph.bezierCurveTo(sx + 0.22, -0.46, sx - 0.06, -0.34, sx + 0.06, -0.18);
+        glyph.closePath();
+      };
+      addSteam(-0.20, -0.78);
+      addSteam(0.08, -0.84);
+
+      cache.java = { glyph, frame: null, fillRule: 'nonzero' };
+    }
+
+    // .NET (C# & F#): crystal hexagon + bold geometric C# monogram
+    {
+      const frame = new Path2D();
+      hexagonPath(frame, 0.90);
+
+      const glyph = new Path2D();
+      const cx = -0.22;
+      const rOut = 0.44;
+      const rIn = 0.22;
+      const a0 = 0.66;
+      const a1 = Math.PI * 2 - 0.66;
+      glyph.moveTo(cx + Math.cos(a0) * rOut, Math.sin(a0) * rOut);
+      glyph.arc(cx, 0, rOut, a0, a1, false);
+      glyph.lineTo(cx + Math.cos(a1) * rIn, Math.sin(a1) * rIn);
+      glyph.arc(cx, 0, rIn, a1, a0, true);
+      glyph.closePath();
+
+      // Sharp '#' symbol (two slightly slanted vertical bars + two horizontal bars)
+      const addSlantBar = (xMid) => {
+        glyph.moveTo(xMid - 0.02, -0.25);
+        glyph.lineTo(xMid + 0.06, -0.25);
+        glyph.lineTo(xMid + 0.00, 0.25);
+        glyph.lineTo(xMid - 0.08, 0.25);
+        glyph.closePath();
+      };
+      addSlantBar(0.28);
+      addSlantBar(0.49);
+
+      const addHorizBar = (yMid) => {
+        glyph.moveTo(0.14, yMid - 0.04);
+        glyph.lineTo(0.62, yMid - 0.04);
+        glyph.lineTo(0.61, yMid + 0.04);
+        glyph.lineTo(0.13, yMid + 0.04);
+        glyph.closePath();
+      };
+      addHorizBar(-0.09);
+      addHorizBar(0.09);
+
+      cache.dotnet = { glyph, frame, fillRule: 'nonzero' };
+      cache.csharp = cache.dotnet;
     }
 
     return cache;

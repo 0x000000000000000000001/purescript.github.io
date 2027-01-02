@@ -15,6 +15,8 @@ const BACKEND_FILES = {
   js: 'backends/js.mjs.gz',
   rust: 'backends/rust.mjs.gz',
   go: 'backends/go.mjs.gz',
+  java: 'backends/java.mjs.gz',
+  dotnet: 'backends/dotnet.mjs.gz',
   erlang: 'backends/erlang.mjs.gz',
   python: 'backends/python.mjs.gz',
   php: 'backends/php.mjs.gz',
