@@ -551,6 +551,7 @@ a:hover {
    Multi-Target Code Showcase
    ========================================================================== */
 
+/* Playground target tabs: 3x3 for 9 CPU targets, 4+4+2 (still 3 rows) when WGSL is shown */
 .code-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -559,8 +560,8 @@ a:hover {
 }
 
 .code-tab {
-  flex: 1 1 calc(20% - 8px);
-  min-width: 185px;
+  flex: 1 1 calc(33.333% - 8px);
+  min-width: 240px;
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
@@ -575,6 +576,11 @@ a:hover {
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
+}
+
+.code-tabs.has-wgsl .code-tab {
+  flex: 1 1 calc(25% - 8px);
+  min-width: 220px;
 }
 
 .code-tab[hidden] {
@@ -2977,7 +2983,8 @@ a:hover {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .code-tab {
+  .code-tab,
+  .code-tabs.has-wgsl .code-tab {
     flex: 1 1 calc(50% - 8px);
     min-width: 140px;
   }

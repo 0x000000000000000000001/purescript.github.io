@@ -2213,9 +2213,13 @@ PureScript."""
       if (this.els.exampleSelect && this.activePreset) {
         this.els.exampleSelect.value = this.activePreset;
       }
+      const showWgsl = this.wgslSupported || this.activeTarget === 'wgsl';
+      if (this.els.tabs) {
+        this.els.tabs.classList.toggle('has-wgsl', showWgsl);
+      }
       document.querySelectorAll('#code-target-tabs .code-tab').forEach((b) => {
         const isWgsl = b.dataset.target === 'wgsl';
-        b.hidden = isWgsl && !this.wgslSupported && this.activeTarget !== 'wgsl';
+        b.hidden = isWgsl && !showWgsl;
         const active = b.dataset.target === this.activeTarget;
         b.classList.toggle('is-active', active);
         b.setAttribute('aria-selected', active ? 'true' : 'false');
