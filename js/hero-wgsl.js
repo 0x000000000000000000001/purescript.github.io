@@ -44,6 +44,10 @@
   const TARGET_INDEX_MAP = {
     erlang: 0,
     purerl: 0,
+    ruby: 0,
+    rb: 0,
+    puruby: 0,
+    rails: 0,
     rust: 1,
     purust: 1,
     java: 1,

@@ -339,21 +339,22 @@ a:hover {
   filter: blur(4px);
 }
 
-/* Interactive Target Gem Pills (balanced 5x2 grid matching spectral order) */
+/* Interactive Target Gem Pills (balanced 6+5 two-row layout matching spectral order) */
 .target-pills {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  max-width: 630px;
+  max-width: 650px;
   margin: 0 0 32px;
 }
 
 .gem-pill {
+  flex: 1 1 92px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 8px 10px;
+  padding: 8px 12px;
   white-space: nowrap;
   border-radius: 999px;
   background: rgba(12, 17, 30, 0.66);
@@ -551,7 +552,7 @@ a:hover {
    Multi-Target Code Showcase
    ========================================================================== */
 
-/* Playground target tabs: 3x3 for 9 CPU targets, 4+4+2 (still 3 rows) when WGSL is shown */
+/* Playground target tabs: 4 columns keep both 10 CPU targets (4+4+2) and 11 with WGSL (4+4+3) on 3 rows */
 .code-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -560,8 +561,8 @@ a:hover {
 }
 
 .code-tab {
-  flex: 1 1 calc(33.333% - 8px);
-  min-width: 240px;
+  flex: 1 1 calc(25% - 8px);
+  min-width: 220px;
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
@@ -576,11 +577,6 @@ a:hover {
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
-}
-
-.code-tabs.has-wgsl .code-tab {
-  flex: 1 1 calc(25% - 8px);
-  min-width: 220px;
 }
 
 .code-tab[hidden] {
@@ -2980,11 +2976,15 @@ a:hover {
 
 @media (max-width: 760px) {
   .target-pills {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 100%;
   }
 
-  .code-tab,
-  .code-tabs.has-wgsl .code-tab {
+  .gem-pill {
+    flex: 1 1 calc(50% - 8px);
+    min-width: 0;
+  }
+
+  .code-tab {
     flex: 1 1 calc(50% - 8px);
     min-width: 140px;
   }

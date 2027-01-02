@@ -1,7 +1,7 @@
 /**
  * PureScript Act II Homepage Orchestrator
  * - Synchronizes Hero manifesto rollers, target pills, WebGPU 3D Optical Prism
- *   (purwgsl with automatic Canvas 2D fallback), and the live 10-compiler playground.
+ *   (purwgsl with automatic Canvas 2D fallback), and the live 11-compiler playground.
  */
 (function () {
   'use strict';
@@ -9,6 +9,7 @@
   const TARGETS = [
     { id: 'js',     name: 'JavaScript', ecosystem: 'npm',          color: '#f7df1e', gemColor: '#f5c542', rgb: '247, 223, 30' },
     { id: 'erlang', name: 'Erlang',     ecosystem: 'OTP',          color: '#f44b74', gemColor: '#f03e6b', rgb: '244, 75, 116' },
+    { id: 'ruby',   name: 'Ruby',       ecosystem: 'RubyGems',     color: '#ef4444', gemColor: '#dc2626', rgb: '239, 68, 68' },
     { id: 'rust',   name: 'Rust',       ecosystem: 'crates.io',    color: '#ff7a3d', gemColor: '#ff6b2c', rgb: '255, 122, 61' },
     { id: 'java',   name: 'Java',       ecosystem: 'Maven / JVM',  color: '#f59e0b', gemColor: '#e89008', rgb: '245, 158, 11' },
     { id: 'scheme', name: 'Scheme',     ecosystem: 'Chez Scheme',  color: '#34d399', gemColor: '#24c488', rgb: '52, 211, 153' },
@@ -445,6 +446,7 @@
         { label: 'backend-es (151/153)', value: 226.37, display: '226.37 ms' },
         { label: 'phpurs (151/153)', value: 234.32, display: '234.32 ms' },
         { label: 'purs JS (151/153)', value: 340.71, display: '340.71 ms' },
+        { label: 'puruby (Ruby 4.1 YJIT)', value: 346.67, display: '346.67 ms' },
       ],
     },
     coreJs: {

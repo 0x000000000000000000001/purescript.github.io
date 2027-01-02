@@ -25,6 +25,7 @@ const BACKEND_FILES = {
   java: 'backends/java.mjs.gz',
   dotnet: 'backends/dotnet.mjs.gz',
   erlang: 'backends/erlang.mjs.gz',
+  ruby: 'backends/ruby.mjs.gz',
   python: 'backends/python.mjs.gz',
   php: 'backends/php.mjs.gz',
   wgsl: 'backends/wgsl.mjs.gz',

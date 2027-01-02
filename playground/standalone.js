@@ -1,6 +1,6 @@
 /**
  * Standalone Playground Controller (/playground/)
- * Shares the exact same mu + PBO + 10-compiler Web Worker pipeline as the homepage,
+ * Shares the exact same mu + PBO + 11-compiler Web Worker pipeline as the homepage,
  * adding target-aware header branding, links, and honest execution banner.
  */
 (function () {
@@ -66,6 +66,16 @@
       secondaryLabel: 'Benchmarks',
       bannerHtml:
         'Generates authentic PHP 8 with the real <strong>phpurs</strong> compiler (compiled to JS by <code>purjs</code>) locally in a Web Worker (zero servers). Native CLI builds are much faster; the output console below runs a semantic preview via <code>purjs</code>.',
+    },
+    ruby: {
+      compiler: 'puruby',
+      subtitle: 'PureScript to YJIT-optimized Ruby 3.3+/4.x modules and bundles',
+      repoUrl: 'https://github.com/0x000000000000000000001/puruby',
+      repoLabel: 'puruby on GitHub',
+      secondaryUrl: 'https://github.com/0x000000000000000000001/polypurs#ruby',
+      secondaryLabel: 'Benchmarks',
+      bannerHtml:
+        'Generates authentic YJIT-tuned Ruby 3.3+/4.x (zero-leak <code>.rb</code> FFI, cooperative Fibers/EventLoop for <code>Aff</code> &amp; HTTP, and RubyGems/Rails interop) with the real <strong>puruby</strong> compiler (compiled to JS by <code>purjs</code>) locally in a Web Worker (zero servers). Native CLI builds are much faster; the output console below runs a semantic preview via <code>purjs</code>.',
     },
     python: {
       compiler: 'pypurs',

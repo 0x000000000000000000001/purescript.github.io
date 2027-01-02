@@ -1,6 +1,6 @@
 /**
  * PureScript Act II Live Multi-Backend In-Browser Playground
- * Zero backend servers: runs mu + purescript-backend-optimizer + 10 PureScript
+ * Zero backend servers: runs mu + purescript-backend-optimizer + 11 PureScript
  * compilers (all compiled by purjs) locally inside a Web Worker.
  */
 (function () {
@@ -40,6 +40,19 @@
       rgb: '244, 75, 116',
       lang: 'erlang',
       note: 'Community BEAM/OTP backend by id3as (purescript-backend-erl): native Erlang modules, map pattern matching, and binary strings.',
+    },
+    ruby: {
+      id: 'ruby',
+      name: 'Ruby',
+      compiler: 'puruby',
+      origin: 'community',
+      originLabel: 'Community',
+      badge: 'Community · Ruby 3.3+/4.x (puruby)',
+      badgeKind: 'active',
+      color: '#ef4444',
+      rgb: '239, 68, 68',
+      lang: 'ruby',
+      note: 'Community Ruby 3.3+/4.x backend (puruby): YJIT-tuned modules, cooperative Fibers/EventLoop for Aff & HTTP, zero-leak .rb FFI, and RubyGems/Rails interop.',
     },
     rust: {
       id: 'rust',
@@ -156,6 +169,10 @@
     purerl: 'erlang',
     'backend-erl': 'erlang',
     'purescript-backend-erl': 'erlang',
+    ruby: 'ruby',
+    rb: 'ruby',
+    puruby: 'ruby',
+    rails: 'ruby',
     rust: 'rust',
     rs: 'rust',
     purust: 'rust',
@@ -200,7 +217,7 @@
       group: 'act2',
       label: 'ADTs & Row Poly',
       defaultTarget: 'js',
-      desc: 'One PureScript module compiled live across JS, Rust, Go, Java, .NET (C# & F#), Erlang, Python, PHP, Scheme, and WGSL.',
+      desc: 'One PureScript module compiled live across JS, Rust, Go, Java, .NET (C# & F#), Erlang, Ruby, Python, PHP, Scheme, and WGSL.',
       code: `module Main where
 
 import Prelude
@@ -428,7 +445,7 @@ main = do
       officialFile: 'Main.purs',
       label: 'Welcome',
       defaultTarget: 'js',
-      desc: 'Official try.purescript.org welcome page rendered live via TryPureScript DOM DSL (and compilable to Rust, Go, Erlang, Python, PHP, Scheme).',
+      desc: 'Official try.purescript.org welcome page rendered live via TryPureScript DOM DSL (and compilable to Rust, Go, Java, .NET, Erlang, Ruby, Python, PHP, Scheme).',
       code: `module Main where
 
 import Prelude
@@ -896,7 +913,7 @@ PureScript."""
     while (normalized.length && normalized[normalized.length - 1] === '') normalized.pop();
 
     if (!BRACE_LANGS.has(lang)) {
-      // Preserve significant indentation (Python, Scheme, Erlang); collapse extra blank lines only
+      // Preserve significant indentation (Python, Ruby, Scheme, Erlang); collapse extra blank lines only
       const compact = [];
       let prevBlank = false;
       for (let i = 0; i < normalized.length; i++) {
@@ -1128,6 +1145,7 @@ PureScript."""
       rust: /\b(pub|fn|let|mut|struct|enum|impl|trait|for|in|match|if|else|while|loop|return|use|mod|crate|type|where|const|static|ref|move|as|true|false|Self|self|unsafe)\b/g,
       go: /\b(package|import|func|type|struct|interface|var|const|if|else|for|range|switch|case|default|return|break|continue|go|defer|select|map|chan|true|false|nil)\b/g,
       erlang: /\b(case|of|end|fun|begin|when|if|receive|after|try|catch|true|false|andalso|orelse|not|div|rem|band|bor|bxor|bsl|bsr)\b/g,
+      ruby: /\b(def|end|module|class|do|if|elsif|else|unless|then|while|until|for|in|case|when|return|break|next|begin|rescue|ensure|raise|yield|lambda|proc|require|require_relative|include|extend|attr_reader|true|false|nil|self|super|and|or|not)\b/g,
       python: /\b(def|class|return|if|elif|else|for|in|while|import|from|as|lambda|try|except|raise|pass|break|continue|with|yield|None|True|False|and|or|not|is)\b/g,
       php: /\b(namespace|use|final|class|public|private|protected|function|return|if|else|elseif|for|foreach|while|switch|case|default|throw|new|const|match|fn|true|false|null|instanceof|static)\b/g,
       java: /\b(package|import|public|private|protected|static|final|sealed|permits|class|interface|record|extends|implements|return|if|else|for|while|switch|case|default|break|continue|new|instanceof|throw|try|catch|true|false|null|this|super|var)\b/g,
@@ -1138,7 +1156,7 @@ PureScript."""
     };
 
     const commentRe =
-      lang === 'python' ? /(#.*$)/gm
+      (lang === 'python' || lang === 'ruby') ? /(#.*$)/gm
       : lang === 'erlang' ? /(%.*$)/gm
       : lang === 'scheme' ? /(;.*$)/gm
       : lang === 'purescript' ? /(--.*$)/gm
@@ -1168,11 +1186,11 @@ PureScript."""
           continue;
         }
         if (
-          (lang === 'python' && ch === '#') ||
+          ((lang === 'python' || lang === 'ruby') && ch === '#') ||
           (lang === 'erlang' && ch === '%') ||
           (lang === 'scheme' && ch === ';') ||
           (lang === 'purescript' && ch === '-' && line[j + 1] === '-') ||
-          (lang !== 'python' && lang !== 'erlang' && lang !== 'scheme' && lang !== 'purescript' && ch === '/' && line[j + 1] === '/')
+          (lang !== 'python' && lang !== 'ruby' && lang !== 'erlang' && lang !== 'scheme' && lang !== 'purescript' && ch === '/' && line[j + 1] === '/')
         ) {
           commentStart = j;
           break;
@@ -1182,33 +1200,46 @@ PureScript."""
       const codePart = commentStart >= 0 ? line.slice(0, commentStart) : line;
       const commentPart = commentStart >= 0 ? line.slice(commentStart) : '';
 
-      // Protect string literals with placeholders
+      // Protect string literals (and Ruby symbols) with numeric placeholders
       const strings = [];
-      let masked = codePart.replace(/"(?:\\.|[^"\\])*"/g, (m) => {
+      const strRe = lang === 'ruby' ? /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g : /"(?:\\.|[^"\\])*"/g;
+      let masked = codePart.replace(strRe, (m) => {
         const idx = strings.length;
         strings.push('<span class="tk-s">' + escapeHtml(m) + '</span>');
-        return '\u0001S' + idx + '\u0002';
+        return '\u0001' + idx + '\u0002';
       });
-      masked = escapeHtml(masked);
-      if (lang === 'wgsl') {
-        masked = masked.replace(/@[a-zA-Z_][a-zA-Z0-9_]*/g, '<span class="tk-a">$&</span>');
-        masked = masked.replace(/\b(f32|i32|u32|bool|vec2|vec3|vec4|mat2x2|mat3x3|mat4x4|array)\b/g, '<span class="tk-t">$1</span>');
-      } else if (lang === 'erlang') {
-        masked = masked.replace(/^(-[a-z_]+)/, '<span class="tk-a">$1</span>');
-      } else if (lang === 'rust') {
-        masked = masked.replace(/(#!?\[[^\]]+\])/g, '<span class="tk-a">$1</span>');
-        masked = masked.replace(/\b(f64|f32|i64|i32|u32|usize|bool|String|Vec|Option|Result|Rc)\b/g, '<span class="tk-t">$1</span>');
-      } else if (lang === 'go') {
-        masked = masked.replace(/\b(float64|float32|int64|int32|uint32|int|string|bool|byte|any)\b/g, '<span class="tk-t">$1</span>');
-      } else if (lang === 'java') {
-        masked = masked.replace(/@[A-Za-z_][A-Za-z0-9_]*/g, '<span class="tk-a">$&</span>');
-        masked = masked.replace(/\b(int|double|long|boolean|char|byte|short|float|void|String|Object|Integer|Double|Boolean|Character|Map|List|Function|Supplier|RuntimeException)\b/g, '<span class="tk-t">$1</span>');
-      } else if (lang === 'csharp') {
-        masked = masked.replace(/^(\s*)(\[(?:global::)?[A-Za-z_][^\]]*\])/, '$1<span class="tk-a">$2</span>');
-        masked = masked.replace(/\b(int|double|long|bool|char|byte|short|float|decimal|void|string|object|Func|Action|Task|Dictionary|List|IEnumerable|IReadOnlyDictionary|Exception)\b/g, '<span class="tk-t">$1</span>');
+      if (lang === 'ruby') {
+        masked = masked.replace(/(^|[^:]):([A-Za-z_][A-Za-z0-9_?!]*)/g, (_, pre, sym) => {
+          const idx = strings.length;
+          strings.push('<span class="tk-a">:' + escapeHtml(sym) + '</span>');
+          return pre + '\u0001' + idx + '\u0002';
+        });
       }
-      masked = masked.replace(kwRe, '<span class="tk-k">$1</span>');
-      masked = masked.replace(/\u0001S(\d+)\u0002/g, (_, idx) => strings[Number(idx)]);
+      masked = escapeHtml(masked);
+      if (lang === 'ruby') {
+        masked = masked.replace(kwRe, '<span class="tk-k">$1</span>');
+        masked = masked.replace(/\b([A-Z][A-Za-z0-9_]*)\b/g, '<span class="tk-t">$1</span>');
+      } else {
+        if (lang === 'wgsl') {
+          masked = masked.replace(/@[a-zA-Z_][a-zA-Z0-9_]*/g, '<span class="tk-a">$&</span>');
+          masked = masked.replace(/\b(f32|i32|u32|bool|vec2|vec3|vec4|mat2x2|mat3x3|mat4x4|array)\b/g, '<span class="tk-t">$1</span>');
+        } else if (lang === 'erlang') {
+          masked = masked.replace(/^(-[a-z_]+)/, '<span class="tk-a">$1</span>');
+        } else if (lang === 'rust') {
+          masked = masked.replace(/(#!?\[[^\]]+\])/g, '<span class="tk-a">$1</span>');
+          masked = masked.replace(/\b(f64|f32|i64|i32|u32|usize|bool|String|Vec|Option|Result|Rc)\b/g, '<span class="tk-t">$1</span>');
+        } else if (lang === 'go') {
+          masked = masked.replace(/\b(float64|float32|int64|int32|uint32|int|string|bool|byte|any)\b/g, '<span class="tk-t">$1</span>');
+        } else if (lang === 'java') {
+          masked = masked.replace(/@[A-Za-z_][A-Za-z0-9_]*/g, '<span class="tk-a">$&</span>');
+          masked = masked.replace(/\b(int|double|long|boolean|char|byte|short|float|void|String|Object|Integer|Double|Boolean|Character|Map|List|Function|Supplier|RuntimeException)\b/g, '<span class="tk-t">$1</span>');
+        } else if (lang === 'csharp') {
+          masked = masked.replace(/^(\s*)(\[(?:global::)?[A-Za-z_][^\]]*\])/, '$1<span class="tk-a">$2</span>');
+          masked = masked.replace(/\b(int|double|long|bool|char|byte|short|float|decimal|void|string|object|Func|Action|Task|Dictionary|List|IEnumerable|IReadOnlyDictionary|Exception)\b/g, '<span class="tk-t">$1</span>');
+        }
+        masked = masked.replace(kwRe, '<span class="tk-k">$1</span>');
+      }
+      masked = masked.replace(/\u0001(\d+)\u0002/g, (_, idx) => strings[Number(idx)]);
 
       out[i] = masked + (commentPart ? '<span class="tk-c">' + escapeHtml(commentPart) + '</span>' : '');
     }
@@ -1576,7 +1607,7 @@ PureScript."""
     }
   }
 
-  const CPU_TARGETS = new Set(['js', 'erlang', 'rust', 'java', 'scheme', 'go', 'python', 'php', 'dotnet']);
+  const CPU_TARGETS = new Set(['js', 'erlang', 'ruby', 'rust', 'java', 'scheme', 'go', 'python', 'php', 'dotnet']);
 
   class PlaygroundController {
     constructor(opts) {
@@ -1688,7 +1719,7 @@ PureScript."""
       if (conn && (conn.saveData || conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g')) {
         return;
       }
-      const order = ['js', 'erlang', 'rust', 'java', 'go', 'dotnet', 'python', 'php', 'scheme', 'wgsl'].filter(
+      const order = ['js', 'erlang', 'ruby', 'rust', 'java', 'go', 'dotnet', 'python', 'php', 'scheme', 'wgsl'].filter(
         (t) => t !== this.activeTarget
       );
       const run = () => {
@@ -2224,9 +2255,6 @@ PureScript."""
         this.els.exampleSelect.value = this.activePreset;
       }
       const showWgsl = this.wgslSupported || this.activeTarget === 'wgsl';
-      if (this.els.tabs) {
-        this.els.tabs.classList.toggle('has-wgsl', showWgsl);
-      }
       document.querySelectorAll('#code-target-tabs .code-tab').forEach((b) => {
         const isWgsl = b.dataset.target === 'wgsl';
         b.hidden = isWgsl && !showWgsl;
@@ -2350,7 +2378,7 @@ PureScript."""
           : `${meta.compiler}: ${primaryOut.error || 'compile error'}`
       );
 
-      // Live Program Output on ALL 9 CPU targets (JS executes directly; Rust/Go/Java/.NET/Erlang/Python/PHP/Scheme
+      // Live Program Output on ALL 10 CPU targets (JS executes directly; Rust/Go/Java/.NET/Erlang/Ruby/Python/PHP/Scheme
       // preview the exact verified PureScript semantics locally while displaying real generated native code)
       const hasMain = (msg.types || []).some((t) => t.name === 'main');
       const hasJsForSource = typeof reqSource === 'string' && this.lastJsBundleSource === reqSource && Boolean(this.lastJsBundleCode);
