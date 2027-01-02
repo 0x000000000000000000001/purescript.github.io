@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>PureScript | Pure Functional Programming, Any Target</title>
-  <meta name="description" content="A strongly-typed functional programming language inspired by Haskell that compiles to JavaScript, Rust, Go, Erlang/BEAM, Python, PHP, Chez Scheme, and WebGPU WGSL, powering Web, Server, Desktop/Mobile (Tauri 2), and GPU apps.">
+  <meta name="description" content="A strongly-typed functional programming language inspired by Haskell that compiles to JavaScript, Rust, Go, Java, .NET (C# &amp; F#), Erlang/BEAM, Python, PHP, Chez Scheme, and WebGPU WGSL, powering Web, Server, Desktop/Mobile (Tauri 2), and GPU apps.">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -93,7 +93,7 @@
 
         <div class="hero-actions">
           <a href="#playground" class="btn btn-primary" id="hero-try-btn">
-            <span>Try 8 Compilers Live</span>
+            <span>Try 10 Compilers Live</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14" />
               <path d="m12 5 7 7-7 7" />
@@ -129,9 +129,9 @@
       <div class="container">
         <div class="section-header">
           <div class="section-kicker">Zero Servers &middot; 100% Client-Side &middot; Compilers Compiled by purjs</div>
-          <h2 class="section-title">Write expressive types once. Watch 8 real compilers emit code live.</h2>
+          <h2 class="section-title">Write expressive types once. Watch 10 real compilers emit code live.</h2>
           <p class="section-lead">
-            No mocked snippets and no backend API. Because <code>mu</code>, <code>purescript-backend-optimizer</code>, and every target compiler below are written in PureScript, <code>purjs</code> compiles the entire pipeline directly into lazy-loaded browser Web Worker modules. Edit the code on the left and inspect real generated output across JavaScript, Rust, Go, Erlang/BEAM, WebGPU WGSL, Python, PHP, and Chez Scheme with zero server round-trips.
+            No mocked snippets and no backend API. Because <code>mu</code>, <code>purescript-backend-optimizer</code>, and every target compiler below are written in PureScript, <code>purjs</code> compiles the entire pipeline directly into lazy-loaded browser Web Worker modules. Edit the code on the left and inspect real generated output across JavaScript, Rust, Go, Java, .NET (C# &amp; F#), Erlang/BEAM, WebGPU WGSL, Python, PHP, and Chez Scheme with zero server round-trips.
           </p>
         </div>
 
@@ -148,7 +148,7 @@
             </div>
           </div>
 
-          <!-- Target Language Tabs (4x2 rainbow grid, JS first) -->
+          <!-- Target Language Tabs (5x2 rainbow grid, JS first) -->
           <div id="code-target-tabs" class="code-tabs" role="tablist" aria-label="Choose target compiler"></div>
 
           <!-- Main Editor + Live Outputs Workspace -->
@@ -196,7 +196,7 @@
                 </div>
               </div>
 
-              <!-- Live Program Output Console (visible across JS, Rust, Go, Erlang, Python, PHP, Scheme) -->
+              <!-- Live Program Output Console (visible across JS, Rust, Go, Java, .NET, Erlang, Python, PHP, Scheme) -->
               <div id="pg-js-runner" class="pg-runner-box" hidden>
                 <div class="pg-runner-bar">
                   <div class="pg-runner-title">
@@ -361,32 +361,36 @@
             <h3>BEAM Fault Tolerance, Native Speed, &amp; Progressive Adoption</h3>
 
             <div class="platform-visual" aria-hidden="true">
-              <svg viewBox="0 0 420 92" class="pv-svg">
-                <rect x="6" y="25" width="110" height="42" rx="9" fill="rgba(244,75,116,0.1)" stroke="rgba(244,75,116,0.5)" />
-                <text x="61" y="43" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="600" font-family="var(--font-mono)">Typed Core</text>
-                <text x="61" y="57" text-anchor="middle" fill="#fda4af" font-size="8.6" font-family="var(--font-mono)">thin FFI drawbridge</text>
-                <path d="M 118 46 C 142 46, 144 16, 168 16 M 118 46 L 168 46 M 118 46 C 142 46, 144 76, 168 76" fill="none" stroke="#f44b74" stroke-opacity="0.55" stroke-width="1.4" />
-                <rect x="172" y="4" width="114" height="24" rx="6" fill="#0c1324" stroke="rgba(244,75,116,0.45)" />
-                <text x="229" y="19" text-anchor="middle" fill="#fda4af" font-size="9.2" font-family="var(--font-mono)">BEAM / OTP (Prod)</text>
-                <rect x="294" y="4" width="118" height="24" rx="6" fill="#0c1324" stroke="rgba(255,122,61,0.45)" />
-                <text x="353" y="19" text-anchor="middle" fill="#fdba74" font-size="9.2" font-family="var(--font-mono)">Rust / crates.io</text>
-                <rect x="172" y="34" width="114" height="24" rx="6" fill="#0c1324" stroke="rgba(41,211,242,0.45)" />
-                <text x="229" y="49" text-anchor="middle" fill="#67e8f9" font-size="9.2" font-family="var(--font-mono)">Go / net/http</text>
-                <rect x="294" y="34" width="118" height="24" rx="6" fill="#0c1324" stroke="rgba(78,168,255,0.45)" />
-                <text x="353" y="49" text-anchor="middle" fill="#93c5fd" font-size="9.2" font-family="var(--font-mono)">Python / PyTorch</text>
-                <rect x="172" y="64" width="114" height="24" rx="6" fill="#0c1324" stroke="rgba(167,139,250,0.45)" />
-                <text x="229" y="79" text-anchor="middle" fill="#c4b5fd" font-size="9.2" font-family="var(--font-mono)">PHP 8 / Composer</text>
-                <rect x="294" y="64" width="118" height="24" rx="6" fill="#0c1324" stroke="rgba(52,211,153,0.45)" />
-                <text x="353" y="79" text-anchor="middle" fill="#6ee7b7" font-size="9.2" font-family="var(--font-mono)">Chez Scheme R6RS</text>
+              <svg viewBox="0 0 420 116" class="pv-svg">
+                <rect x="6" y="37" width="110" height="42" rx="9" fill="rgba(244,75,116,0.1)" stroke="rgba(244,75,116,0.5)" />
+                <text x="61" y="55" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="600" font-family="var(--font-mono)">Typed Core</text>
+                <text x="61" y="69" text-anchor="middle" fill="#fda4af" font-size="8.6" font-family="var(--font-mono)">thin FFI drawbridge</text>
+                <path d="M 118 58 C 142 58, 144 15, 168 15 M 118 58 C 142 58, 144 43, 168 43 M 118 58 C 142 58, 144 71, 168 71 M 118 58 C 142 58, 144 99, 168 99" fill="none" stroke="#f44b74" stroke-opacity="0.55" stroke-width="1.4" />
+                <rect x="172" y="4" width="114" height="22" rx="6" fill="#0c1324" stroke="rgba(244,75,116,0.45)" />
+                <text x="229" y="18" text-anchor="middle" fill="#fda4af" font-size="9.2" font-family="var(--font-mono)">BEAM / OTP (Prod)</text>
+                <rect x="294" y="4" width="118" height="22" rx="6" fill="#0c1324" stroke="rgba(255,122,61,0.45)" />
+                <text x="353" y="18" text-anchor="middle" fill="#fdba74" font-size="9.2" font-family="var(--font-mono)">Rust / crates.io</text>
+                <rect x="172" y="32" width="114" height="22" rx="6" fill="#0c1324" stroke="rgba(41,211,242,0.45)" />
+                <text x="229" y="46" text-anchor="middle" fill="#67e8f9" font-size="9.2" font-family="var(--font-mono)">Go / net/http</text>
+                <rect x="294" y="32" width="118" height="22" rx="6" fill="#0c1324" stroke="rgba(245,158,11,0.48)" />
+                <text x="353" y="46" text-anchor="middle" fill="#fcd34d" font-size="9.2" font-family="var(--font-mono)">Java / JVM</text>
+                <rect x="172" y="60" width="114" height="22" rx="6" fill="#0c1324" stroke="rgba(200,107,255,0.48)" />
+                <text x="229" y="74" text-anchor="middle" fill="#e9d5ff" font-size="9.2" font-family="var(--font-mono)">.NET (C# &amp; F#)</text>
+                <rect x="294" y="60" width="118" height="22" rx="6" fill="#0c1324" stroke="rgba(78,168,255,0.45)" />
+                <text x="353" y="74" text-anchor="middle" fill="#93c5fd" font-size="9.2" font-family="var(--font-mono)">Python / PyTorch</text>
+                <rect x="172" y="88" width="114" height="22" rx="6" fill="#0c1324" stroke="rgba(167,139,250,0.45)" />
+                <text x="229" y="102" text-anchor="middle" fill="#c4b5fd" font-size="9.2" font-family="var(--font-mono)">PHP 8 / Composer</text>
+                <rect x="294" y="88" width="118" height="22" rx="6" fill="#0c1324" stroke="rgba(52,211,153,0.45)" />
+                <text x="353" y="102" text-anchor="middle" fill="#6ee7b7" font-size="9.2" font-family="var(--font-mono)">Chez Scheme R6RS</text>
               </svg>
             </div>
 
             <p>
-              Run strongly-typed OTP supervision trees in production on Erlang/BEAM (<code>purerl</code> &amp; id3as's <code>purescript-backend-erl</code>), compile natively to Rust (<code>purust</code>) or Go (<code>gopurs</code>), plug into Python AI/ML (<code>pypurs</code>), or introduce PureScript into existing PHP 8 apps (<code>phpurs</code>) one module at a time via Strangler Fig migrations.
+              Run strongly-typed OTP supervision trees in production on Erlang/BEAM (<code>purerl</code> &amp; id3as's <code>purescript-backend-erl</code>), compile natively to Rust (<code>purust</code>) or Go (<code>gopurs</code>), deploy onto the JVM (<code>javapurs</code>) and .NET CoreCLR/NativeAOT with C# &amp; F# FFI (<code>sharpurs</code>), plug into Python AI/ML (<code>pypurs</code>), or introduce PureScript into existing PHP 8 apps (<code>phpurs</code>) one module at a time via Strangler Fig migrations.
             </p>
             <div class="platform-foot">
               <div class="platform-stack">
-                <span>BEAM / OTP</span><span>Rust</span><span>Go</span><span>Python</span><span>PHP</span><span>Scheme</span>
+                <span>BEAM / OTP</span><span>Rust</span><span>Go</span><span>Java</span><span>.NET</span><span>Python</span><span>PHP</span><span>Scheme</span>
               </div>
               <button type="button" class="try-jump-btn" data-try-preset="safety" data-try-target="erlang">Try BEAM live &uarr;</button>
             </div>
@@ -499,7 +503,7 @@
             </div>
 
             <p>
-              <strong>The lead changes. The camera keeps pace.</strong> Go led yesterday, Rust leads today, and another runtime may lead tomorrow. Keeping domain software in PureScript means we get to <strong>root for every ecosystem</strong>: any breakthrough in Rust, Go, V8, BEAM, or WebGPU immediately benefits the same codebase.
+              <strong>The lead changes. The camera keeps pace.</strong> Go led yesterday, Rust leads today, and another runtime may lead tomorrow. Keeping domain software in PureScript means we get to <strong>root for every ecosystem</strong>: any breakthrough in Rust, Go, JVM, .NET, V8, BEAM, or WebGPU immediately benefits the same codebase.
             </p>
             <ul class="why-list">
               <li><strong><code>N</code> apps, <code>1</code> compiler per target:</strong> when hardware or runtime priorities shift, switch one compiler instead of rewriting <code>N</code> applications.</li>
@@ -663,8 +667,8 @@ eval = <span class="tk-k">case</span> _ <span class="tk-k">of</span>
                 <span><code>purerl</code> &amp; <code>purescript-backend-erl</code> (id3as), <code>purescm</code></span>
               </div>
               <div class="arch-tier">
-                <span class="target-badge is-active">Native &amp; GPU</span>
-                <span><code>purjs</code>, <code>purust</code>, <code>gopurs</code>, <code>pypurs</code>, <code>phpurs</code>, <code>purwgsl</code></span>
+                <span class="target-badge is-active">Native, JVM/.NET &amp; GPU</span>
+                <span><code>purjs</code>, <code>purust</code>, <code>gopurs</code>, <code>javapurs</code>, <code>sharpurs</code>, <code>pypurs</code>, <code>phpurs</code>, <code>purwgsl</code></span>
               </div>
             </div>
           </button>
@@ -739,7 +743,7 @@ eval = <span class="tk-k">case</span> _ <span class="tk-k">of</span>
               <span class="guarantee-pill">Exhaustiveness checked</span>
             </div>
             <h3>Algebraic Data Types &amp; Pattern Matching</h3>
-            <p>Make invalid domain states unrepresentable. Add a variant and the compiler flags every unhandled match across JS, Rust enums, BEAM tuples, and WGSL switches.</p>
+            <p>Make invalid domain states unrepresentable. Add a variant and the compiler flags every unhandled match across JS, Rust enums, JVM/.NET classes, BEAM tuples, and WGSL switches.</p>
             <pre class="mini-code"><code><span class="tk-k">data</span> <span class="tk-t">Order</span>
   = <span class="tk-t">Draft</span> | <span class="tk-t">Paid</span> <span class="tk-t">Int</span> | <span class="tk-t">Shipped</span> <span class="tk-t">String</span>
 <span class="tk-c">-- Missing branch -&gt; PartialCase</span></code></pre>
@@ -814,7 +818,7 @@ greet u = <span class="tk-s">"Hi, "</span> <span class="tk-o">&lt;&gt;</span> u.
             <p>Wrap mature host libraries with a one-line typed foreign declaration, keeping pure logic portable across every runtime.</p>
             <pre class="mini-code"><code><span class="tk-k">foreign import</span> sha256
   <span class="tk-o">::</span> <span class="tk-t">String</span> <span class="tk-o">-&gt;</span> <span class="tk-t">String</span>
-<span class="tk-c">-- .js .rs .go .erl .py .php</span></code></pre>
+<span class="tk-c">-- .js .rs .go .java .cs .fs .erl .py .php</span></code></pre>
           </article>
 
           <article class="card feature-card">
@@ -849,7 +853,7 @@ greet u = <span class="tk-s">"Hi, "</span> <span class="tk-o">&lt;&gt;</span> u.
           <div class="section-kicker">Get Started in Seconds</div>
           <h2 class="section-title">Install the compiler &amp; pick your runtime.</h2>
           <p class="section-lead">
-            Start with the official PureScript compiler and Spago, then plug in any community backend whenever your project needs V8-speed JS, BEAM/OTP concurrency, native Rust/Go binaries, or WebGPU shaders.
+            Start with the official PureScript compiler and Spago, then plug in any community backend whenever your project needs V8-speed JS, BEAM/OTP concurrency, native Rust/Go binaries, JVM/.NET services, or WebGPU shaders.
           </p>
         </div>
 
@@ -860,6 +864,7 @@ greet u = <span class="tk-s">"Hi, "</span> <span class="tk-o">&lt;&gt;</span> u.
               <button type="button" class="install-tab" role="tab" aria-selected="false" data-install-tab="purjs">Fast JS (purjs)</button>
               <button type="button" class="install-tab" role="tab" aria-selected="false" data-install-tab="beam">Erlang / BEAM</button>
               <button type="button" class="install-tab" role="tab" aria-selected="false" data-install-tab="native">Native (Rust / Go)</button>
+              <button type="button" class="install-tab" role="tab" aria-selected="false" data-install-tab="jvmdotnet">JVM / .NET</button>
               <button type="button" class="install-tab" role="tab" aria-selected="false" data-install-tab="gpu">WebGPU (purwgsl)</button>
             </div>
 
@@ -926,6 +931,23 @@ greet u = <span class="tk-s">"Hi, "</span> <span class="tk-o">&lt;&gt;</span> u.
                 <a href="https://github.com/0x000000000000000000001/gopurs">gopurs (Go) &rarr;</a>
                 <a href="https://github.com/0x000000000000000000001/pypurs">pypurs (Python) &rarr;</a>
                 <a href="https://github.com/0x000000000000000000001/phpurs">phpurs (PHP) &rarr;</a>
+              </div>
+            </div>
+
+            <div class="install-pane" data-install-pane="jvmdotnet" hidden>
+              <p class="install-pane-desc">Compile pure PureScript into standalone Java 17/21+ JARs on the JVM (<code>javapurs</code>) or typed C# projects on .NET CoreCLR JIT and NativeAOT with first-class C# &amp; F# FFI (<code>sharpurs</code>).</p>
+              <div class="cmd-box">
+                <code><span class="cmd-prompt">$</span>javapurs --spago --main Main -o app.jar &amp;&amp; java -jar app.jar</code>
+                <button type="button" class="copy-btn" data-copy="javapurs --spago --main Main -o app.jar && java -jar app.jar">Copy</button>
+              </div>
+              <div class="cmd-box">
+                <code><span class="cmd-prompt">$</span>sharpurs --spago --main Main -o app &amp;&amp; ./app</code>
+                <button type="button" class="copy-btn" data-copy="sharpurs --spago --main Main -o app && ./app">Copy</button>
+              </div>
+              <div class="inline-links">
+                <a href="https://github.com/0x000000000000000000001/javapurs">javapurs (Java / JVM) &rarr;</a>
+                <a href="https://github.com/0x000000000000000000001/sharpurs">sharpurs (.NET C# &amp; F#) &rarr;</a>
+                <a href="https://github.com/0x000000000000000000001/polypurs#java">JVM &amp; .NET Benchmarks &rarr;</a>
               </div>
             </div>
 
@@ -1027,7 +1049,7 @@ greet u = <span class="tk-s">"Hi, "</span> <span class="tk-o">&lt;&gt;</span> u.
       <details class="colophon-card">
         <summary class="colophon-summary">
           <span class="colophon-badge">100% PureScript Dogfooding</span>
-          <span>How this static page runs 9 compilers and a 3D WebGPU prism with <strong>0 backend servers</strong></span>
+          <span>How this static page runs 11 compilers and a 3D WebGPU prism with <strong>0 backend servers</strong></span>
         </summary>
         <div class="colophon-grid">
           <div class="colophon-item">
@@ -1035,8 +1057,8 @@ greet u = <span class="tk-s">"Hi, "</span> <span class="tk-o">&lt;&gt;</span> u.
             <span><code>mu</code> (written in PureScript, compiled to browser ESM by <code>purjs --bundle-only</code>) + 259 precompiled stdlib, Purwgsl, and TryPureScript interfaces.</span>
           </div>
           <div class="colophon-item">
-            <strong>Optimizer &amp; 8 target compilers</strong>
-            <span><code>purescript-backend-optimizer</code> + <code>purjs</code>, <code>purust</code>, <code>gopurs</code>, <code>purescript-backend-erl</code> (id3as), <code>pypurs</code>, <code>phpurs</code>, <code>purwgsl</code>, and <code>purescm</code>, each compiled to a lazy-loaded browser chunk by <code>purjs</code>.</span>
+            <strong>Optimizer &amp; 10 target compilers</strong>
+            <span><code>purescript-backend-optimizer</code> + <code>purjs</code>, <code>purust</code>, <code>gopurs</code>, <code>javapurs</code>, <code>sharpurs</code>, <code>purescript-backend-erl</code> (id3as), <code>pypurs</code>, <code>phpurs</code>, <code>purwgsl</code>, and <code>purescm</code>, each compiled to a lazy-loaded browser chunk by <code>purjs</code>.</span>
           </div>
           <div class="colophon-item">
             <strong>Hero 3D optical graphics</strong>

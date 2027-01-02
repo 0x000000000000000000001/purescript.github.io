@@ -1,20 +1,22 @@
 /**
  * PureScript Act II Homepage Orchestrator
  * - Synchronizes Hero manifesto rollers, target pills, WebGPU 3D Optical Prism
- *   (purwgsl with automatic Canvas 2D fallback), and the live 8-compiler playground.
+ *   (purwgsl with automatic Canvas 2D fallback), and the live 10-compiler playground.
  */
 (function () {
   'use strict';
 
   const TARGETS = [
-    { id: 'js',     name: 'JavaScript', ecosystem: 'npm',         color: '#f7df1e', gemColor: '#f5c542', rgb: '247, 223, 30' },
-    { id: 'erlang', name: 'Erlang',     ecosystem: 'OTP',         color: '#f44b74', gemColor: '#f03e6b', rgb: '244, 75, 116' },
-    { id: 'rust',   name: 'Rust',       ecosystem: 'crates.io',   color: '#ff7a3d', gemColor: '#ff6b2c', rgb: '255, 122, 61' },
-    { id: 'scheme', name: 'Scheme',     ecosystem: 'Chez Scheme', color: '#34d399', gemColor: '#24c488', rgb: '52, 211, 153' },
-    { id: 'wgsl',   name: 'WGSL',       ecosystem: 'WebGPU',      color: '#38f8c4', gemColor: '#28e8b4', rgb: '56, 248, 196' },
-    { id: 'go',     name: 'Go',         ecosystem: 'Go modules',  color: '#29d3f2', gemColor: '#00c4e8', rgb: '41, 211, 242' },
-    { id: 'python', name: 'Python',     ecosystem: 'PyPI',        color: '#4ea8ff', gemColor: '#3b9eff', rgb: '78, 168, 255' },
-    { id: 'php',    name: 'PHP',        ecosystem: 'Composer',    color: '#a78bfa', gemColor: '#9b7cf7', rgb: '167, 139, 250' },
+    { id: 'js',     name: 'JavaScript', ecosystem: 'npm',          color: '#f7df1e', gemColor: '#f5c542', rgb: '247, 223, 30' },
+    { id: 'erlang', name: 'Erlang',     ecosystem: 'OTP',          color: '#f44b74', gemColor: '#f03e6b', rgb: '244, 75, 116' },
+    { id: 'rust',   name: 'Rust',       ecosystem: 'crates.io',    color: '#ff7a3d', gemColor: '#ff6b2c', rgb: '255, 122, 61' },
+    { id: 'java',   name: 'Java',       ecosystem: 'Maven / JVM',  color: '#f59e0b', gemColor: '#e89008', rgb: '245, 158, 11' },
+    { id: 'scheme', name: 'Scheme',     ecosystem: 'Chez Scheme',  color: '#34d399', gemColor: '#24c488', rgb: '52, 211, 153' },
+    { id: 'wgsl',   name: 'WGSL',       ecosystem: 'WebGPU',       color: '#38f8c4', gemColor: '#28e8b4', rgb: '56, 248, 196' },
+    { id: 'go',     name: 'Go',         ecosystem: 'Go modules',   color: '#29d3f2', gemColor: '#00c4e8', rgb: '41, 211, 242' },
+    { id: 'python', name: 'Python',     ecosystem: 'PyPI',         color: '#4ea8ff', gemColor: '#3b9eff', rgb: '78, 168, 255' },
+    { id: 'php',    name: 'PHP',        ecosystem: 'Composer',     color: '#a78bfa', gemColor: '#9b7cf7', rgb: '167, 139, 250' },
+    { id: 'dotnet', name: '.NET (C# & F#)', pillName: '.NET', ecosystem: 'NuGet (.NET)', color: '#c86bff', gemColor: '#ba55f7', rgb: '200, 107, 255' },
   ];
 
   const SHADER_MODES = ['Prism', 'Dispersion', 'Lattice'];
@@ -90,7 +92,7 @@
       btn.dataset.idx = String(idx);
       btn.style.setProperty('--pill-color', t.color);
       btn.style.setProperty('--pill-rgb', t.rgb);
-      btn.innerHTML = `<span class="gem-dot" aria-hidden="true"></span><span>${t.name}</span>`;
+      btn.innerHTML = `<span class="gem-dot" aria-hidden="true"></span><span>${t.pillName || t.name}</span>`;
       btn.addEventListener('click', () => selectTarget(idx, true, true));
       heroPillsWrap.appendChild(btn);
     });
@@ -436,6 +438,8 @@
         { label: 'purust (Rust)', value: 15.74, display: '15.74 ms' },
         { label: 'gopurs (Go)', value: 23.44, display: '23.44 ms' },
         { label: 'C -O3 (reference)', value: 25.10, display: '25.10 ms', highlight: true },
+        { label: 'javapurs (Java 26)', value: 38.16, display: '38.16 ms' },
+        { label: 'sharpurs (.NET 11)', value: 38.51, display: '38.51 ms' },
         { label: 'JS FFI imp. (151/153)', value: 67.66, display: '67.66 ms' },
         { label: 'purjs (151/153)', value: 70.25, display: '70.25 ms' },
         { label: 'backend-es (151/153)', value: 226.37, display: '226.37 ms' },

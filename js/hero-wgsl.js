@@ -40,6 +40,7 @@
     purust: 1,
     java: 1,
     javapurs: 1,
+    jvm: 1,
     js: 2,
     javascript: 2,
     purjs: 2,
@@ -56,7 +57,11 @@
     php: 7,
     phpurs: 7,
     lua: 7,
+    dotnet: 7,
     csharp: 7,
+    cs: 7,
+    fsharp: 7,
+    fs: 7,
     sharpurs: 7,
   };
 

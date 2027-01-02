@@ -1,6 +1,6 @@
 /**
  * Standalone Playground Controller (/playground/)
- * Shares the exact same mu + PBO + 8-compiler Web Worker pipeline as the homepage,
+ * Shares the exact same mu + PBO + 10-compiler Web Worker pipeline as the homepage,
  * adding target-aware header branding, links, and honest execution banner.
  */
 (function () {
@@ -36,6 +36,26 @@
       secondaryLabel: 'Benchmarks',
       bannerHtml:
         'Generates authentic Go with the real <strong>gopurs</strong> compiler (compiled to JS by <code>purjs</code>) locally in a Web Worker (zero servers). Native CLI builds are much faster; the output console below runs a semantic preview via <code>purjs</code>.',
+    },
+    java: {
+      compiler: 'javapurs',
+      subtitle: 'PureScript to typed Java 17/21+ and standalone JVM JARs',
+      repoUrl: 'https://github.com/0x000000000000000000001/javapurs',
+      repoLabel: 'javapurs on GitHub',
+      secondaryUrl: 'https://github.com/0x000000000000000000001/polypurs#java',
+      secondaryLabel: 'Benchmarks',
+      bannerHtml:
+        'Generates authentic Java 17/21+ (sealed ADT interfaces, unboxed primitives, Virtual Threads, Maven/JVM FFI) with the real <strong>javapurs</strong> compiler (compiled to JS by <code>purjs</code>) locally in a Web Worker (zero servers). Native CLI builds are much faster; the output console below runs a semantic preview via <code>purjs</code>.',
+    },
+    dotnet: {
+      compiler: 'sharpurs',
+      subtitle: 'PureScript to typed C# on .NET (CoreCLR JIT & NativeAOT, C# & F# FFI)',
+      repoUrl: 'https://github.com/0x000000000000000000001/sharpurs',
+      repoLabel: 'sharpurs on GitHub',
+      secondaryUrl: 'https://github.com/0x000000000000000000001/polypurs#fc',
+      secondaryLabel: 'Benchmarks',
+      bannerHtml:
+        'Generates authentic typed C# (supporting both C# <code>.cs</code> and F# <code>.fs</code> FFI, CoreCLR JIT, NativeAOT, and NuGet interop) with the real <strong>sharpurs</strong> compiler (compiled to JS by <code>purjs</code>) locally in a Web Worker (zero servers). Native CLI builds are much faster; the output console below runs a semantic preview via <code>purjs</code>.',
     },
     php: {
       compiler: 'phpurs',
