@@ -6,6 +6,14 @@
 (function () {
   'use strict';
 
+  const ASSET_VERSION = (() => {
+    try {
+      const s = document.currentScript;
+      if (s && s.src) return new URL(s.src, document.baseURI).searchParams.get('v') || '';
+    } catch (_) {}
+    return '';
+  })();
+
   const TARGETS_META = {
     js: {
       id: 'js',
@@ -1696,7 +1704,9 @@ PureScript."""
 
     ensureWorker() {
       if (this.worker) return this.worker;
-      this.worker = new Worker(new URL(this.basePath + 'js/playground-worker.js', document.baseURI), { type: 'module' });
+      const workerUrl = new URL(this.basePath + 'js/playground-worker.js', document.baseURI);
+      if (ASSET_VERSION) workerUrl.searchParams.set('v', ASSET_VERSION);
+      this.worker = new Worker(workerUrl, { type: 'module' });
       this.worker.addEventListener('message', (ev) => this.handleWorkerMessage(ev.data));
       this.worker.addEventListener('error', (ev) => {
         this.setStatus('error', 'Compiler worker error: ' + (ev.message || 'unknown'));

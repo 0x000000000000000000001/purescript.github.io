@@ -10,6 +10,13 @@
  */
 
 const BASE_URL = new URL('../playground/', import.meta.url);
+const ASSET_VERSION = (() => {
+  try {
+    return new URL(import.meta.url).searchParams.get('v') || '';
+  } catch (_) {
+    return '';
+  }
+})();
 
 const BACKEND_FILES = {
   js: 'backends/js.mjs.gz',
@@ -41,6 +48,9 @@ let lastTransitiveCache = null;
 
 async function fetchGzipText(relPath) {
   const url = new URL(relPath, BASE_URL);
+  if (ASSET_VERSION && !url.searchParams.has('v')) {
+    url.searchParams.set('v', ASSET_VERSION);
+  }
   const resp = await fetch(url);
   if (!resp.ok) {
     throw new Error(`Failed to fetch ${relPath}: HTTP ${resp.status}`);
